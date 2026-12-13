@@ -43,6 +43,8 @@ jobs:
           await page.locator('#buyerModeToggle').click();
           await page.waitForTimeout(250);
           if (!await page.locator('body').evaluate(el=>el.classList.contains('buyer-mode'))) throw new Error('Buyer mode did not activate');
+          console.log('DEBUG buyer header:', await page.locator('#buyerTopBar').count(), await page.locator('#buyerTopBar').evaluate(el=>({html:el.outerHTML,display:getComputedStyle(el).display,rect:el.getBoundingClientRect().toJSON()})).catch(e=>String(e)));
+          console.log('DEBUG errors:', errors);
           if (!await page.locator('#buyerTopBar').isVisible()) throw new Error('Buyer header is hidden');
           if (!await page.locator('#buyerCheckout').isVisible()) throw new Error('Checkout panel is hidden');
           if (!await page.locator('#buyerPayButton').isDisabled()) throw new Error('Pay button should be disabled for an empty cart');
