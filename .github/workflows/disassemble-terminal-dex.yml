@@ -8,6 +8,7 @@ on:
       - ".github/workflows/disassemble-terminal-dex.yml"
       - "apk-analysis/classes4.dex"
       - "originals/classes4.dex"
+      - "tools/patch_terminal_discovery.py"
   workflow_dispatch:
 
 permissions:
@@ -50,6 +51,23 @@ jobs:
           test -f smali-classes4/com/example/MainActivity.smali
           echo "MainActivity smali found"
           du -sh smali-classes4
+
+      - name: Patch and assemble classes4.dex
+        run: |
+          python3 tools/patch_terminal_discovery.py smali-classes4
+          java -cp "/tmp/dex-tools/*" org.jf.smali.Main assemble smali-classes4 -o classes4-patched.dex
+          test "$(wc -c < classes4-patched.dex)" -gt 100000
+          test "$(head -c 4 classes4-patched.dex)" = "$(printf "dex\\n")"
+          echo "Patched classes4.dex assembled successfully"
+          ls -lh classes4-patched.dex
+
+      - name: Upload patched DEX
+        uses: actions/upload-artifact@v4
+        with:
+          name: terminal-classes4-patched
+          path: classes4-patched.dex
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload disassembled source
         uses: actions/upload-artifact@v4
