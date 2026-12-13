@@ -1,4 +1,5 @@
 name: Disassemble terminal DEX
+# Builds a smali inspection artifact from the backed-up original classes4.dex.
 
 on:
   push:
