@@ -150,6 +150,82 @@ body.ui-compact th,body.ui-compact td{padding:7px}
 
 /* 3.2: product photos disabled for a cleaner compact catalog */
 .product-visual,.buyer-result img{display:none!important}
+
+/* 3.2.1 self-service layout and text-overflow repair */
+@media(max-width:900px){.panel,.pos,.cartitem,.cartitem .actions{min-width:0}.cartitem .actions{flex-wrap:wrap}.cartitem .actions b{white-space:nowrap}}
+body,button,input,select,textarea{overflow-wrap:anywhere}
+h1,h2,h3,p,label,small,b,strong,span,td,th{word-break:normal;overflow-wrap:anywhere}
+#pos .panel{min-width:0}
+.buyer-mode{background:#f5f5f5!important;color:#171717}
+.buyer-mode main.wrap{padding:0!important;max-width:none!important}
+.buyer-mode #pos>.pos{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(310px,.85fr);gap:18px;padding:18px;align-items:start}
+.buyer-mode #pos .pos>.panel{border:0;border-radius:20px;box-shadow:0 5px 24px #0000000c;padding:18px}
+#buyerTopBar{display:none}
+.buyer-mode #buyerTopBar{display:flex;align-items:center;gap:16px;padding:17px clamp(16px,3vw,34px);background:#fff;border-bottom:1px solid #e8e8e8}
+.buyer-brand{display:flex;align-items:center;gap:11px;flex:0 0 auto;font-size:23px;font-weight:900;color:#e31e24;letter-spacing:-.7px}
+.buyer-brand-mark{width:39px;height:39px;border-radius:12px;background:#e31e24;color:#fff;display:grid;place-items:center;font-size:22px;font-weight:900;box-shadow:0 4px 12px #e31e2433}
+.buyer-search-wrap{position:relative;flex:1;min-width:0}
+.buyer-search-wrap:before{content:"";position:absolute;left:17px;top:50%;width:13px;height:13px;border:2px solid #7d8794;border-radius:50%;transform:translateY(-60%);pointer-events:none}
+.buyer-search-wrap:after{content:"";position:absolute;left:30px;top:55%;width:8px;height:2px;background:#7d8794;transform:rotate(45deg);pointer-events:none}
+.buyer-mode #productSearch{width:100%;min-width:0;border:1px solid #e1e4e8;border-radius:16px;background:#f7f8fa;padding:15px 16px 15px 45px;font-size:17px}
+.buyer-mode #pos .tools{display:none!important}
+.buyer-mode #pos .categories{display:none!important}
+.buyer-mode #pos .products{max-height:calc(100vh - 190px);grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.buyer-mode #pos .product{border-radius:16px;border:1px solid #e8e8e8;min-height:110px}
+.buyer-mode #pos .product b{font-size:15px}
+.buyer-mode #pos .cart-head{display:none!important}
+.buyer-mode #pos .toolbar,.buyer-mode #pos .totals,.buyer-mode #pos .paygrid,.buyer-mode #pos #nextSale,.buyer-mode #pos #tabletEnterArea{display:none!important}
+.buyer-mode #pos #cart{max-height:calc(100vh - 300px);overflow:auto;margin:0}
+.buyer-mode #pos #cart .empty{min-height:190px;display:grid;place-items:center;font-size:20px;font-weight:700;color:#9aa0a8}
+.buyer-mode #pos #cart .empty:after{content:"Похоже здесь ничего нет";display:block}
+.buyer-mode #pos #cart .empty{font-size:0}
+.buyer-mode #pos #cart .empty:after{font-size:20px}
+.buyer-mode .cartitem{grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px 2px}
+.buyer-mode .cartitem .actions{justify-content:flex-end}
+.buyer-mode .cartitem .actions .qty{width:55px}
+#buyerCheckout{display:none}
+.buyer-mode #buyerCheckout{display:block;position:sticky;bottom:0;margin:0 18px 18px auto;width:min(470px,calc(100% - 36px));padding:20px 22px;background:#fff;border:1px solid #ececec;border-radius:20px;box-shadow:0 8px 30px #00000012;z-index:12}
+.buyer-total-caption{font-size:14px;color:#69717d;font-weight:700}
+.buyer-total-value{font-size:clamp(29px,4vw,43px);font-weight:950;letter-spacing:-1.6px;color:#111;margin:5px 0 15px;line-height:1.12}
+#buyerPayButton{width:100%;border:0;border-radius:15px;background:#159b55;color:#fff;font-size:21px;font-weight:900;padding:17px;min-height:62px;box-shadow:0 7px 18px #159b5533}
+#buyerPayButton:disabled{opacity:.42;box-shadow:none}
+#buyerPayScreen{display:none;position:fixed;inset:0;z-index:4000;background:#fff;align-items:center;justify-content:center;padding:24px}
+#buyerPayScreen.open{display:flex}
+.buyer-pay-card{width:min(560px,100%);text-align:center}
+.buyer-pay-card h2{font-size:clamp(25px,5vw,38px);line-height:1.18;margin:0 0 14px}
+.buyer-pay-card .buyer-pay-amount{font-size:clamp(30px,7vw,50px);font-weight:950;margin:12px 0 25px}
+.buyer-pay-options{display:grid;gap:12px}
+.buyer-pay-options button{border:1px solid #e1e5eb;background:#fff;border-radius:16px;padding:19px;font-size:20px;font-weight:800;text-align:left}
+.buyer-pay-options button:active{background:#f2f7f3}
+.buyer-pay-cancel{margin-top:16px;border:0;background:transparent;color:#727b87;padding:12px;font-size:15px}
+.buyer-wait-icon{font-size:64px;display:block;margin:10px auto 20px;animation:buyerClock 1.2s ease-in-out infinite}
+@keyframes buyerClock{50%{transform:rotate(-18deg);opacity:.55}}
+#buyerThanks{display:none;position:fixed;inset:0;z-index:4500;background:#df1727;color:#fff;align-items:center;justify-content:center;text-align:center;padding:24px}
+#buyerThanks.open{display:flex}
+.buyer-thanks-inner{width:min(760px,100%)}
+.buyer-thanks-title{font-size:clamp(34px,7vw,66px);font-weight:950;line-height:1.05;letter-spacing:-2px}
+.buyer-thanks-sub{font-size:clamp(17px,3vw,24px);margin:18px 0 0}
+.buyer-tip-title{font-size:clamp(18px,3vw,25px);font-weight:800;margin:42px 0 15px}
+.buyer-tip-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.buyer-tip-grid button{border:2px solid #ffffff99;background:#ffffff;color:#d71928;border-radius:13px;padding:14px 5px;font-size:clamp(16px,2.4vw,23px);font-weight:900}
+.buyer-tip-grid button:disabled{opacity:.55}
+.buyer-thanks-done{margin-top:20px;border:1px solid #ffffff99;background:#ffffff18;color:#fff;border-radius:12px;padding:12px 22px;font-weight:700}
+.buyer-mode #buyerExit{top:12px;right:12px}
+@media(max-width:760px){
+ .buyer-mode #buyerTopBar{padding:12px;gap:10px;flex-wrap:wrap}
+ .buyer-brand{font-size:19px}.buyer-brand-mark{width:34px;height:34px}
+ .buyer-search-wrap{flex:1 1 100%;order:2}
+ .buyer-mode #pos>.pos{grid-template-columns:1fr;padding:10px;gap:10px}
+ .buyer-mode #pos .pos>.panel{padding:13px}
+ .buyer-mode #pos .products{max-height:36vh;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .buyer-mode #pos #cart{max-height:25vh}
+ .buyer-mode .cartitem{grid-template-columns:1fr}
+ .buyer-mode .cartitem .actions{justify-content:flex-start}
+ .buyer-mode #buyerCheckout{position:sticky;width:auto;margin:0 10px 10px;padding:15px}
+ .buyer-total-value{font-size:32px}
+ .buyer-tip-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
 </style>
 <style id="simulab-refresh-2026">
 :root{--surface-soft:#f7f9fc}
@@ -520,7 +596,79 @@ function showCashInsertPrompt(){modalAction('ДЕНЕЖНЫЙ ЯЩИК ОТКР�
 function showFinalCashReceipt(){if(!lastCompletedReceipt)return;postCashStage=0;enterGate=10;gateCount=0;showComplete(lastCompletedReceipt)}
 function showComplete(r){modalAction('ПОКУПКА УСПЕШНО ЗАВЕРШЕНА!',`<div id="printReceipt"><p>Чек № <b>${r.no}</b> · ${r.date} ${r.time}</p><p>Кассир: ${esc(r.cashier)}</p><hr>${r.items.map(x=>`<div class="total-line"><span>${esc(x.name)} × ${esc(qtyLabel(x))}</span><b>${money(x.price*x.qty)}</b></div>`).join('')}<hr><div class="total-line">Скидки <b>${money(r.discount)}</b></div><div class="total-line">Списано бонусов <b>${money(r.redeemed)}</b></div><div class="total-line grand">ИТОГО <b>${money(r.total)}</b></div><p>Оплата: ${{cash:'Наличные',card:'Банковская карта',qr:'QR-код'}[r.method]}</p><p>Сдача: ${money(r.change||0)}</p><p>Начислено бонусов: ${r.earned}</p></div>`,[{label:'Не печатать чек',run:closeComplete},{label:'Печатать чек',run:printCurrent},{label:'Готово',className:'primary',run:closeComplete}])}
 function closeComplete(){closeModal();gateCount=0;renderCart();publishCustomerState(enterGate>0?{stage:'idle',qr:false}:{stage:'welcome',qr:false})}
-function printCurrent(){let content=$('printReceipt')?.innerHTML;if(!content)return;let w=window.open('','_blank','width=500,height=700');if(!w){toast('Разрешите всплывающие окна для печати');return}w.document.write('<html><head><title>Чек</title><style>body{font:14px Arial;padding:20px}.total-line{display:flex;justify-content:space-between;margin:8px 0}.grand{font-size:20px;font-weight:bold}</style></head><body>'+content+'</body></html>');w.document.close();w.focus();w.print()}
+function printCurrent(){let content=$('printReceipt')?.innerHTML;if(!content)return;let w=window.open('','_blank','width=500,height=700');if(!w){toast('Разрешите всплывающие окна для печати');return}w.document.write('<html><head><title>Чек</title><style>body{font:14px Arial;padding:20px}.total-line{display:flex;justify-content:space-between;margin:8px 0}.grand{font-size:20px;font-weight:bold}</style></head><body>'+content+'
+<script id="simulab-buyer-checkout">
+(function(){
+ const $=id=>document.getElementById(id);
+ function moneyBuyer(v){return Number(v||0).toLocaleString('ru-RU',{minimumFractionDigits:0,maximumFractionDigits:2})+' ₽'}
+ function buildBuyer(){
+  const pos=$('pos');if(!pos||$('buyerTopBar'))return;
+  const top=document.createElement('div');top.id='buyerTopBar';top.innerHTML='<div class="buyer-brand"><span class="buyer-brand-mark">5</span><span>Пятёрочка</span></div><div class="buyer-search-wrap"></div>';
+  const search=$('productSearch');if(search)top.querySelector('.buyer-search-wrap').appendChild(search);
+  pos.insertBefore(top,pos.firstChild);
+  const checkout=document.createElement('div');checkout.id='buyerCheckout';checkout.innerHTML='<div class="buyer-total-caption">Сумма к оплате</div><div class="buyer-total-value" id="buyerTotalValue">0 ₽</div><button id="buyerPayButton" type="button" disabled>Оплатить</button>';
+  pos.appendChild(checkout);
+  const pay=document.createElement('div');pay.id='buyerPayScreen';pay.innerHTML='<div class="buyer-pay-card" id="buyerPayContent"></div>';document.body.appendChild(pay);
+  const thanks=document.createElement('div');thanks.id='buyerThanks';document.body.appendChild(thanks);
+  $('buyerPayButton').addEventListener('click',showMethods);
+  updateBuyer();
+ }
+ function updateBuyer(){
+  if(!$('buyerTotalValue'))return;
+  let total=0;try{total=Number(cartTotals().total)||0}catch(e){}
+  $('buyerTotalValue').textContent=moneyBuyer(total)+' к оплате';
+  $('buyerPayButton').disabled=!(Array.isArray(cart)&&cart.length&&total>0);
+  const empty=$('cart')?.querySelector('.empty');
+  if(empty){empty.textContent='Похоже здесь ничего нет';}
+ }
+ function payScreen(html){$('buyerPayContent').innerHTML=html;$('buyerPayScreen').classList.add('open')}
+ function hidePay(){ $('buyerPayScreen').classList.remove('open') }
+ function showMethods(){
+  if(!Array.isArray(cart)||!cart.length)return;
+  const amount=cartTotals().total;
+  payScreen('<h2>Выберите способ оплаты</h2><div class="buyer-pay-amount">'+moneyBuyer(amount)+'</div><div class="buyer-pay-options"><button data-method="card">💳　Карта</button><button data-method="cash">💵　Наличные</button><button data-method="digital">₽　Цифровой рубль</button></div><button class="buyer-pay-cancel" id="buyerPayBack">Назад</button>');
+  $('buyerPayBack').onclick=hidePay;
+  $('buyerPayContent').querySelectorAll('[data-method]').forEach(b=>b.onclick=()=>chooseMethod(b.dataset.method));
+ }
+ async function chooseMethod(method){
+  if(method==='digital'){payScreen('<h2>Цифровой рубль</h2><p>Для этого способа пока не подключён платёжный провайдер. Оплата не отправлена.</p><button class="buyer-pay-cancel" id="buyerPayBack">Назад</button>');$('buyerPayBack').onclick=showMethods;return}
+  if(method==='cash'){hidePay();startPayment('cash');return}
+  payScreen('<span class="buyer-wait-icon">◷</span><h2>Соединяемся с терминалом</h2><p>Пожалуйста, подождите…</p>');
+  try{
+   if(typeof connectTerminal!=='function')throw new Error('Модуль подключения к терминалу недоступен');
+   await connectTerminal();
+   hidePay();
+   startPayment('card');
+  }catch(e){payScreen('<h2>Не удалось подключиться</h2><p>'+String(e.message||e)+'</p><button class="buyer-pay-cancel" id="buyerRetry">Повторить</button><button class="buyer-pay-cancel" id="buyerPayBack">Назад</button>');$('buyerRetry').onclick=()=>chooseMethod('card');$('buyerPayBack').onclick=showMethods}
+ }
+ window.showBuyerThanks=function(){
+  hidePay();
+  const t=$('buyerThanks');if(!t)return;
+  t.innerHTML='<div class="buyer-thanks-inner"><div class="buyer-thanks-title">Спасибо за покупку!<br>Ждём вас ещё!</div><div class="buyer-tip-title">Чаевые сотрудникам</div><div class="buyer-tip-grid">'+[10,50,100,500,1000].map(n=>'<button type="button" data-tip="'+n+'">'+n+' ₽</button>').join('')+'</div><button class="buyer-thanks-done" id="buyerThanksDone">Завершить</button></div>';
+  t.classList.add('open');
+  t.querySelectorAll('[data-tip]').forEach(b=>b.onclick=()=>sendTip(Number(b.dataset.tip),b));
+  $('buyerThanksDone').onclick=()=>{t.classList.remove('open');if(typeof closeComplete==='function')closeComplete();};
+ };
+ async function sendTip(amount,button){
+  if(!window.beginBuyerTip){button.textContent='Оплата чаевых недоступна';return}
+  button.disabled=true;button.textContent='Подключение…';
+  try{await window.beginBuyerTip(amount)}catch(e){button.disabled=false;button.textContent=amount+' ₽';alert('Не удалось начать оплату чаевых: '+(e.message||e))}
+ }
+ const oldRender=window.renderCart;
+ if(typeof oldRender==='function')window.renderCart=function(){oldRender();updateBuyer()};
+ const oldShow=window.showComplete;
+ if(typeof oldShow==='function')window.showComplete=function(r){if(document.body.classList.contains('buyer-mode')){window.showBuyerThanks();return}return oldShow(r)};
+ const oldCash=window.showCashDrawerPrompt;
+ if(typeof oldCash==='function')window.showCashDrawerPrompt=function(){if(document.body.classList.contains('buyer-mode')){window.showBuyerThanks();return}return oldCash()};
+ const oldToggle=window.toggleBuyerMode;
+ window.toggleBuyerMode=function(force){if(oldToggle)oldToggle(force);if(document.body.classList.contains('buyer-mode')){buildBuyer();updateBuyer();}else{$('buyerThanks')?.classList.remove('open');hidePay()}};
+ document.addEventListener('DOMContentLoaded',()=>{if(document.body.classList.contains('buyer-mode')){buildBuyer();updateBuyer()}});
+ const observer=new MutationObserver(updateBuyer);if($('cart'))observer.observe($('cart'),{childList:true,subtree:true});
+ buildBuyer();updateBuyer();
+})();
+</script>
+
+</body></html>');w.document.close();w.focus();w.print()}
 function couponDiscount(sub){if(!appliedCoupon)return 0;return Math.min(sub,appliedCoupon.type==='percent'?sub*appliedCoupon.value/100:appliedCoupon.value)}function openCoupon(){modal('Применить купон','<div class="field"><label>ID купона</label><input id="couponInput"></div>','<button class="btn" onclick="closeModal()">Отмена</button><button class="btn primary" onclick="applyCoupon()">Применить</button>');focusInput('couponInput');$('couponInput').onkeydown=e=>{if(e.key==='Enter')applyCoupon()}}
 function applyCoupon(){let id=$('couponInput').value.trim(),c=db.coupons.find(x=>x.id===id);if(!c||!c.active||c.used||c.expires<new Date().toISOString().slice(0,10)){toast('Купон недействителен, использован или просрочен');return}appliedCoupon=c;closeModal();renderCart();toast('Купон применён')}
 function openCard(){modal('Карта лояльности','<div class="field"><label>Номер карты</label><input id="cardInput"></div>','<button class="btn" onclick="closeModal()">Отмена</button><button class="btn primary" onclick="applyCard()">Применить</button>');focusInput('cardInput');$('cardInput').onkeydown=e=>{if(e.key==='Enter')applyCard()}}
@@ -991,6 +1139,7 @@ initializeKassa().then(()=>{startDeliveryTicker();initializeCustomerDisplay()});
    logTerminal('Платёж подтверждён терминалом · '+pending.requestId);
    setTerminalStatus('Оплата подтверждена','connected');
    closeModal();
+   if(pending.kind==='tip'){window.simulabTipAmount=0;window.showBuyerThanks?.();return;}
    completeSale('card',0,pending.amount);
   }else{
    logTerminal('Платёж не завершён: '+reason);
@@ -1062,7 +1211,7 @@ initializeKassa().then(()=>{startDeliveryTicker();initializeCustomerDisplay()});
   }
  }
  function beginTerminalPayment(){
-  const amount=Number(cartTotals().total)||0;
+  const amount=Number(window.simulabTipAmount||cartTotals().total)||0;
   if(!amount){toast('Сумма оплаты равна нулю');return}
   if(!terminalClient?.connected){
    modalAction('ТЕРМИНАЛ НЕ ПОДКЛЮЧЁН','<div class="notice">Сначала подключите MQTT-терминал в разделе «Подключение к QTT / MQTT».</div>',[
@@ -1083,7 +1232,7 @@ initializeKassa().then(()=>{startDeliveryTicker();initializeCustomerDisplay()});
    register:String(db.settings.register||'1'),
    createdAt:new Date().toISOString()
   };
-  terminalPending={requestId,amount,timer:setTimeout(()=>finishTerminalPending(false,'Истекло ожидание ответа от терминала (100 секунд)'),100000)};
+  terminalPending={requestId,amount,kind:window.simulabTipAmount?'tip':'sale',timer:setTimeout(()=>finishTerminalPending(false,'Истекло ожидание ответа от терминала (100 секунд)'),100000)};
   paymentMode='card';
   publishCustomerState({stage:'payment',method:'card',total:amount,received:0,change:0,qr:false});
   modalAction('ОЖИДАНИЕ ОПЛАТЫ НА ТЕРМИНАЛЕ',
@@ -1096,6 +1245,7 @@ initializeKassa().then(()=>{startDeliveryTicker();initializeCustomerDisplay()});
   });
  }
  window.beginTerminalPayment=beginTerminalPayment;
+ window.beginBuyerTip=async function(amount){if(!Number.isFinite(amount)||amount<=0)throw new Error('Некорректная сумма чаевых');if(!terminalClient?.connected)await connectTerminal();if(terminalPending)throw new Error('Уже выполняется другая операция');window.simulabTipAmount=amount;beginTerminalPayment();};
  const originalContinuePayment=window.continuePayment;
  window.continuePayment=function(){
   if(pendingPay==='card'){beginTerminalPayment();return}
