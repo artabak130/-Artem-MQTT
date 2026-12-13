@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d12">
+  <title>SIMULAB MQTT Bridge</title>
+  <style>
+    :root{color-scheme:dark;--bg:#090d12;--panel:#111923;--panel2:#0d141d;--line:#243243;--text:#edf4fb;--muted:#91a2b5;--green:#32d583;--red:#ff667a;--blue:#6aa9ff}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#19304a 0,transparent 55%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+    main{width:min(920px,100%);margin:auto;padding:24px 16px 40px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}.brand{font-size:21px;font-weight:750;letter-spacing:.2px}.sub{color:var(--muted);font-size:12px;margin-top:3px}.status{border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--muted);font-size:12px;white-space:nowrap}.status.on{color:var(--green);border-color:#236346}.status.bad{color:var(--red);border-color:#63303a}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{background:linear-gradient(180deg,#131e2a,#0f1721);border:1px solid var(--line);border-radius:18px;padding:17px;min-width:0}.wide{grid-column:1/-1}h2{font-size:14px;margin:0 0 14px;color:#c9d7e6}label{display:block;color:var(--muted);font-size:12px;margin:11px 0 6px}input,textarea{width:100%;border:1px solid #2a3a4d;background:#09111a;color:var(--text);border-radius:11px;padding:12px;font:inherit;outline:none}input:focus,textarea:focus{border-color:var(--blue)}.row{display:flex;gap:9px;align-items:center}.row>*{min-width:0;flex:1}button{border:0;border-radius:11px;padding:12px 15px;font:650 14px system-ui;cursor:pointer;background:#24364a;color:var(--text)}button.primary{background:#16794b;color:white}button.danger{background:#572b36;color:#ffdce1}button:disabled{opacity:.45;cursor:not-allowed}.hint{color:var(--muted);font-size:12px;line-height:1.5;margin-top:10px}.mono{font:12px ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere;color:#b8d7ff}.log{height:250px;overflow:auto;background:#080e15;border:1px solid var(--line);border-radius:12px;padding:10px;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}.entry{padding:7px 2px;border-bottom:1px solid #182432;overflow-wrap:anywhere}.time{color:#71859a}.topic{color:#8dc4ff}.payload{color:#dce7f2;white-space:pre-wrap}.empty{color:#708196;padding:14px 2px}.footer{color:#718196;font-size:11px;text-align:center;margin-top:18px}
+    @media(max-width:650px){main{padding:18px 12px 30px}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.card{padding:15px}.top{align-items:flex-start}.row.mobile-stack{flex-direction:column;align-items:stretch}}
+  </style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div><div class="brand">SIMULAB MQTT</div><div class="sub">HTML-панель связи с кассой</div></div>
+    <div id="status" class="status">Не подключён</div>
+  </header>
+  <div class="grid">
+    <section class="card wide">
+      <h2>Подключение к брокеру</h2>
+      <label for="host">Адрес брокера</label>
+      <input id="host" value="broker.emqx.io" autocomplete="url">
+      <div class="row">
+        <div><label for="port">WSS порт</label><input id="port" value="8084" inputmode="numeric"></div>
+        <div><label for="path">Путь</label><input id="path" value="/mqtt"></div>
+      </div>
+      <div class="hint">Username и Password не требуются для тестового публичного брокера.</div>
+      <div class="row mobile-stack" style="margin-top:15px">
+        <button id="connect" class="primary">Подключиться</button>
+        <button id="disconnect" class="danger" disabled>Отключиться</button>
+      </div>
+      <div class="hint">Для тестового публичного брокера логин и пароль не нужны. Не используй его для настоящих платежей.</div>
+    </section>
+    <section class="card wide">
+      <h2>Настройки для SIMULAB Kassa</h2>
+      <label>Broker Server URL</label><div class="row"><input id="simBroker" readonly value="tcp://broker.emqx.io:1883"><button class="copy" data-copy="simBroker" style="flex:0 0 auto">Копировать</button></div>
+      <label>Subscribe to Payments</label><div class="row"><input id="simPay" readonly value="artem_mqtt_7f29a/payment/request"><button class="copy" data-copy="simPay" style="flex:0 0 auto">Копировать</button></div>
+      <label>Publish Done status</label><div class="row"><input id="simDone" readonly value="artem_mqtt_7f29a/payment/status"><button class="copy" data-copy="simDone" style="flex:0 0 auto">Копировать</button></div>
+      <div class="hint">Введи эти значения в одноимённые поля MQTT в SIMULAB. Логин и пароль оставь пустыми, если приложение позволяет.</div>
+    </section>
+    <section class="card">
+      <h2>Подписка на тему</h2>
+      <label for="subTopic">Topic</label>
+      <input id="subTopic" value="artem_mqtt_7f29a/payment/status">
+      <button id="subscribe" style="width:100%;margin-top:12px" disabled>Подписаться</button>
+      <div class="hint">Подписка показывает сообщения, которые приходят в выбранную тему.</div>
+    </section>
+    <section class="card">
+      <h2>Отправка сообщения</h2>
+      <label for="pubTopic">Topic</label>
+      <input id="pubTopic" value="artem_mqtt_7f29a/payment/request">
+      <label for="message">Сообщение</label>
+      <textarea id="message" rows="3" placeholder="Текст сообщения"></textarea>
+      <button id="publish" class="primary" style="width:100%;margin-top:12px" disabled>Отправить</button>
+    </section>
+    <section class="card wide">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Журнал сообщений</h2>
+        <button id="clear" style="flex:0 0 auto;padding:8px 11px">Очистить</button>
+      </div>
+      <div id="log" class="log" style="margin-top:13px"><div class="empty">Здесь появятся события подключения и MQTT-сообщения.</div></div>
+    </section>
+  </div>
+  <div class="footer">SIMULAB MQTT · тестовое подключение через публичный брокер</div>
+</main>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let client = null;
+  const status = (text, cls='') => { $('status').textContent = text; $('status').className = 'status ' + cls; };
+  const log = (kind, text) => {
+    const box = $('log');
+    if (box.querySelector('.empty')) box.innerHTML = '';
+    const line = document.createElement('div');
+    line.className = 'entry';
+    const time = document.createElement('span'); time.className = 'time'; time.textContent = new Date().toLocaleTimeString() + ' ';
+    const tag = document.createElement('span'); tag.className = 'topic'; tag.textContent = '[' + kind + '] ';
+    const body = document.createElement('span'); body.className = 'payload'; body.textContent = text;
+    line.append(time, tag, body); box.appendChild(line); box.scrollTop = box.scrollHeight;
+  };
+  const controls = connected => {
+    $('connect').disabled = connected;
+    $('disconnect').disabled = !connected;
+    $('subscribe').disabled = !connected;
+    $('publish').disabled = !connected;
+  };
+  $('connect').addEventListener('click', () => {
+    if (!window.mqtt) { log('ERROR', 'Не загрузилась библиотека MQTT.js. Проверь интернет или CDN.'); return; }
+    const host = $('host').value.trim();
+    const port = $('port').value.trim();
+    const path = $('path').value.trim() || '/mqtt';
+    if (!host || !port) { log('ERROR', 'Заполни адрес и порт.'); return; }
+    if (client) { client.end(true); client = null; }
+    const url = 'wss://' + host + ':' + port + path;
+    status('Подключение…');
+    log('CONNECT', 'Подключаемся к ' + url);
+    const mqttOptions = {
+      clientId: 'artem_web_' + Math.random().toString(16).slice(2, 10),
+      clean: true, connectTimeout: 10000, reconnectPeriod: 3000,
+      protocolVersion: 4
+    };
+    client = mqtt.connect(url, mqttOptions);
+    client.on('connect', connack => { status('Подключён', 'on'); controls(true); log('CONNECTED', 'Соединение установлено.'); });
+    client.on('reconnect', () => { status('Переподключение…'); log('INFO', 'Повторная попытка подключения.'); });
+    client.on('close', () => { status('Отключён'); controls(false); log('CLOSE', 'Соединение закрыто.'); });
+    client.on('offline', () => { status('Нет связи', 'bad'); log('OFFLINE', 'Клиент не в сети.'); });
+    client.on('error', err => { status('Ошибка', 'bad'); log('ERROR', err.message || String(err)); });
+    client.on('message', (topic, payload) => log('MESSAGE ' + topic, payload.toString()));
+  });
+  $('disconnect').addEventListener('click', () => { if (client) { client.end(true); client = null; } controls(false); status('Отключён'); });
+  $('subscribe').addEventListener('click', () => {
+    const topic = $('subTopic').value.trim();
+    if (!topic || !client) return;
+    client.subscribe(topic, {qos: 0}, err => err ? log('ERROR', err.message) : log('SUBSCRIBE', 'Подписка: ' + topic));
+  });
+  $('publish').addEventListener('click', () => {
+    const topic = $('pubTopic').value.trim(), message = $('message').value;
+    if (!topic || !client) return;
+    client.publish(topic, message, {qos: 0, retain: false}, err => err ? log('ERROR', err.message) : log('PUBLISH', topic + ' ← ' + message));
+  });
+  document.querySelectorAll('.copy').forEach(button => button.addEventListener('click', async () => {
+    const value = $(button.dataset.copy).value;
+    try { await navigator.clipboard.writeText(value); log('COPY', 'Скопировано: ' + value); }
+    catch { $(button.dataset.copy).select(); log('INFO', 'Выделил значение. Скопируй его вручную.'); }
+  }));
+  document.querySelectorAll('.copy').forEach(button => button.addEventListener('click', async () => {
+    const value = $(button.dataset.copy).value;
+    try { await navigator.clipboard.writeText(value); log('COPY', 'Скопировано: ' + value); }
+    catch { $(button.dataset.copy).select(); log('INFO', 'Выделил значение. Скопируй его вручную.'); }
+  }));
+  $('clear').addEventListener('click', () => $('log').innerHTML = '<div class="empty">Журнал очищен.</div>');
+  controls(false);
+})();
+</script>
+</body>
+</html>
