@@ -132,7 +132,7 @@
     log('CONNECT', 'Подключаемся к ' + url);
     const mqttOptions = {
       clientId: 'artem_web_' + Math.random().toString(16).slice(2, 10),
-      clean: true, connectTimeout: 10000, reconnectPeriod: 3000,
+      clean: true, connectTimeout: 100000, reconnectPeriod: 3000,
       protocolVersion: 4
     };
     client = mqtt.connect(url, mqttOptions);
