@@ -1248,15 +1248,18 @@ initializeKassa().then(()=>{startDeliveryTicker();initializeCustomerDisplay()});
   $('buyerPayButton').addEventListener('click',showMethods);
   updateBuyer();
  }
+ let buyerExitHome=null;
  function moveBuyerSearch(){
-  const pos=$('pos'),top=$('buyerTopBar'),checkout=$('buyerCheckout'),search=$('productSearch'),wrap=top?.querySelector('.buyer-search-wrap'),tools=document.querySelector('#pos .tools'),on=document.body.classList.contains('buyer-mode');
+  const pos=$('pos'),top=$('buyerTopBar'),checkout=$('buyerCheckout'),search=$('productSearch'),wrap=top?.querySelector('.buyer-search-wrap'),tools=document.querySelector('#pos .tools'),exit=$('buyerExit'),on=document.body.classList.contains('buyer-mode');
   if(!top||!pos||!wrap||!search||!tools)return;
   if(on){
    pos.classList.add('active');pos.style.display='block';top.style.display='flex';if(checkout)checkout.style.display='block';
    if(search.parentNode!==wrap)wrap.appendChild(search);
+   if(exit){if(!buyerExitHome)buyerExitHome=exit.parentNode;if(exit.parentNode!==top)top.appendChild(exit)}
   }else{
    top.style.display='none';if(checkout)checkout.style.display='none';pos.style.removeProperty('display');
    if(search.parentNode!==tools)tools.insertBefore(search,tools.firstChild);
+   if(exit&&buyerExitHome&&exit.parentNode!==buyerExitHome)buyerExitHome.appendChild(exit);
   }
  }
  function updateBuyer(){
