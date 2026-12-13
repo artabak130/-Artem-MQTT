@@ -205,7 +205,7 @@ body.ui-compact th,body.ui-compact td{padding:7px}
 </section>
 <section id="qtt" class="section"><h2>Подключение к QTT / MQTT</h2>
 <div class="panel"><h3>Экран покупателя</h3>
-<p class="muted">Передача состава чека, суммы, способа оплаты, сдачи и статуса оплаты на отдельный экран покупателя. Подключение банковского терминала здесь не настраивается.</p>
+<p class="muted">Передача данных на экран покупателя и подключение MQTT-терминала для оплаты банковской картой.</p>
 <div class="row">
 <label>Адрес брокера (без ws:// или wss://) <input id="mqttHost" placeholder="broker.emqx.io" style="min-width:260px"></label>
 <label>WebSocket-порт <input id="mqttPort" type="number" min="1" max="65535" placeholder="8084" style="width:110px"></label>
@@ -223,29 +223,29 @@ body.ui-compact th,body.ui-compact td{padding:7px}
 </div>
 <div class="sber-card" id="sberMqttPanel">
   <div class="row" style="justify-content:space-between;align-items:flex-start">
-    <div><h3 style="margin:0 0 5px">Подключение Sber Эквайринг · MQTT</h3><p class="muted" style="margin:0">Диагностическая подписка на события платежей. Пока не подтверждает и не завершает продажи автоматически.</p></div>
+    <div><h3 style="margin:0 0 5px">Платёжный терминал · MQTT</h3><p class="muted" style="margin:0">Связь кассы с отдельным терминалом: запрос оплаты и получение результата.</p></div>
     <span id="sberStatus">Не подключено</span>
   </div>
-  <div class="notice" style="margin:13px 0"><b>Важно:</b> адрес из приложения <code>tcp://broker.emqx.io:1883</code> использует MQTT поверх TCP. Браузерный HTML не умеет открывать raw TCP-сокеты. Для страницы нужен WebSocket-доступ к тому же брокеру (например, WSS, если он включён на сервере). Это отдельный транспорт, а не замена TCP-настройки в приложении.</div>
+  <div class="notice" style="margin:13px 0"><b>Как работает:</b> касса публикует запрос на оплату, терминал слушает этот топик и возвращает ответ в топик статуса. Для HTML на GitHub Pages используется WSS. Формат ответа: <code>{"requestId":"ID_запроса","status":"Done"}</code>.</div>
   <div class="sber-grid">
     <label class="sber-field">Адрес брокера в приложении (TCP)<input id="sberTcpUrl" value="tcp://broker.emqx.io:1883" readonly></label>
     <label class="sber-field">WebSocket-хост<input id="sberWsHost" value="broker.emqx.io" autocomplete="off"></label>
     <label class="sber-field">WebSocket-порт<input id="sberWsPort" type="number" min="1" max="65535" value="8084"></label>
     <label class="sber-field">Путь WebSocket<input id="sberWsPath" value="/mqtt"></label>
-    <label class="sber-field">Топик · входящие платежи (Subscribe)<input id="sberPayTopic" value="optimarket/pay_d2d4ab" spellcheck="false"></label>
-    <label class="sber-field">Топик · статус Done (Publish)<input id="sberDoneTopic" value="optimarket/done.d2d4ab" spellcheck="false"></label>
+    <label class="sber-field">Топик · запрос оплаты (Publish)<input id="sberPayTopic" value="artem_mqtt_7f29a/payment/request" spellcheck="false"></label>
+    <label class="sber-field">Топик · ответ терминала (Subscribe)<input id="sberDoneTopic" value="artem_mqtt_7f29a/payment/status" spellcheck="false"></label>
     <label class="sber-field">Логин брокера (если нужен)<input id="sberUsername" autocomplete="off"></label>
     <label class="sber-field">Пароль брокера (если нужен)<input id="sberPassword" type="password" autocomplete="new-password"></label>
   </div>
   <div class="row" style="margin-top:13px">
     <label class="sber-field" style="display:flex;align-items:center;gap:8px"><input id="sberSecure" type="checkbox" checked style="width:18px;height:18px"> Использовать защищённый WSS</label>
-    <button class="btn primary" type="button" id="sberConnectBtn">Подключить и слушать платежи</button>
+    <button class="btn primary" type="button" id="sberConnectBtn">Подключить терминал</button>
     <button class="btn" type="button" id="sberDisconnectBtn">Отключить</button>
     <button class="btn" type="button" id="sberClearLogBtn">Очистить журнал</button>
   </div>
-  <p class="muted" style="margin:10px 0 6px">Последние сообщения из входящего топика. Суммы и JSON показываются только для диагностики; автоматическое подтверждение оплаты отключено до получения точного формата сообщения и правил безопасности.</p>
+  <p class="muted" style="margin:10px 0 6px">Журнал обмена с терминалом. При оплате картой касса отправит запрос и будет ждать ответ с тем же requestId.</p>
   <div id="sberMqttLog" class="sber-log" aria-live="polite"></div>
-  <div class="notice" style="margin-top:12px">Не используйте общий публичный брокер для реальных платежей: любой участник, знающий топик, потенциально может отправить поддельное сообщение. Для реального эквайринга нужен приватный брокер с авторизацией/TLS и проверка подписи или доверенного идентификатора транзакции. Не публикуйте секреты и данные карт.</div>
+  <div class="notice" style="margin-top:12px">Публичный брокер подходит только для демонстрации: посторонний может подделать ответ Done и имитировать оплату. Не используйте эту схему для реальных денег. Для настоящего эквайринга нужна защищённая инфраструктура банка или провайдера с проверкой подлинности платежа.</div>
 </div>
 </section>
 </main><footer>Демонстрационная локальная кассовая система. Оплаты не являются банковскими операциями.</footer>
@@ -830,34 +830,162 @@ initializeKassa().then(()=>{startDeliveryTicker();initializeCustomerDisplay()});
  // Enhance product tiles with stock state without changing the sale handlers.
  const oldRenderProducts=window.renderProducts;
  if(typeof oldRenderProducts==='function')window.renderProducts=function(){oldRenderProducts();document.querySelectorAll('#products .product').forEach(card=>{let t=card.textContent;let tag=document.createElement('span');tag.className='stock-tag';tag.style.cssText='display:inline-flex;margin-top:6px;padding:3px 7px;border-radius:7px;font-size:10px;font-weight:800;background:'+(t.includes('Остаток: 0')?'#ffe5e8':'#e7f7ef')+';color:'+(t.includes('Остаток: 0')?'#b42332':'#14784f');tag.textContent=t.includes('Остаток: 0')?'НЕТ В НАЛИЧИИ':'В КАТАЛОГЕ';card.appendChild(tag)})};
- // Sber acquiring MQTT listener: diagnostics only; never marks a sale as paid.
- const sberLog=$('sberMqttLog'),sberStatus=$('sberStatus');let sberClient=null,sberCount=0;
- const readSberConfig=()=>({host:$('sberWsHost')?.value.trim(),port:Number($('sberWsPort')?.value)||8084,path:($('sberWsPath')?.value.trim()||'/mqtt'),topic:$('sberPayTopic')?.value.trim(),secure:$('sberSecure')?.checked!==false,user:$('sberUsername')?.value||'',pass:$('sberPassword')?.value||''});
- function logSber(message){if(!sberLog)return;let time=new Date().toLocaleTimeString('ru-RU');sberLog.textContent='['+time+'] '+message+'\n'+sberLog.textContent;sberCount++;if(sberCount>35)sberLog.textContent=sberLog.textContent.split('\n').slice(0,36).join('\n')}
- function sberSetStatus(msg,state=''){if(sberStatus){sberStatus.textContent=msg;sberStatus.className=state}}
- function stopSber(){if(sberClient){try{sberClient.end(true)}catch(e){}sberClient=null}sberSetStatus('Не подключено');}
- $('sberConnectBtn')?.addEventListener('click',()=>{
-  let c=readSberConfig();if(!c.host||!c.topic){sberSetStatus('Заполните хост и топик','error');return}
-  if(!window.mqtt?.connect){sberSetStatus('MQTT.js не загружена','error');return}
-  stopSber();let url=(c.secure?'wss://':'ws://')+c.host+':'+c.port+(c.path.startsWith('/')?c.path:'/'+c.path);
-  sberSetStatus('Подключение…');logSber('Подключение к '+url);
-  try{
-   sberClient=window.mqtt.connect(url,{clientId:'simulab_sber_monitor_'+Math.random().toString(16).slice(2,10),clean:true,connectTimeout:10000,reconnectPeriod:3000,username:c.user||undefined,password:c.pass||undefined,protocolVersion:4});
-   sberClient.on('connect',()=>{sberSetStatus('Подключено · подписка активна','connected');sberClient.subscribe(c.topic,{qos:1},err=>{if(err){sberSetStatus('Ошибка подписки','error');logSber('Ошибка подписки: '+err.message)}else logSber('Подписка оформлена: '+c.topic)})});
-   sberClient.on('message',(topic,payload)=>{let raw=payload.toString();let parsed;try{parsed=JSON.parse(raw)}catch{};logSber('TOPIC: '+topic+'\nPAYLOAD: '+(parsed?JSON.stringify(parsed,null,2):raw));});
-   sberClient.on('reconnect',()=>sberSetStatus('Повторное подключение…'));
-   sberClient.on('error',e=>{sberSetStatus('Ошибка MQTT','error');logSber('ERROR: '+e.message)});
-   sberClient.on('close',()=>{if(sberClient)sberSetStatus('Соединение закрыто','error')});
-  }catch(e){sberSetStatus('Ошибка подключения','error');logSber(e.message)}
+ // MQTT payment terminal: POS publishes requests and waits for a correlated terminal response.
+ const terminalLog=$('sberMqttLog'),terminalStatus=$('sberStatus');
+ let terminalClient=null,terminalPending=null,terminalConnectPromise=null,terminalLogCount=0;
+ const readTerminalConfig=()=>({
+  host:$('sberWsHost')?.value.trim(),
+  port:Number($('sberWsPort')?.value)||8084,
+  path:($('sberWsPath')?.value.trim()||'/mqtt'),
+  requestTopic:$('sberPayTopic')?.value.trim(),
+  statusTopic:$('sberDoneTopic')?.value.trim(),
+  secure:$('sberSecure')?.checked!==false,
+  user:$('sberUsername')?.value||'',
+  pass:$('sberPassword')?.value||''
  });
- $('sberDisconnectBtn')?.addEventListener('click',()=>{stopSber();logSber('Подключение остановлено вручную')});
- $('sberClearLogBtn')?.addEventListener('click',()=>{sberLog.textContent='';sberCount=0});
- // Persist non-secret connection settings only. Credentials are deliberately not saved.
+ function logTerminal(message){
+  if(!terminalLog)return;
+  const time=new Date().toLocaleTimeString('ru-RU');
+  terminalLog.textContent='['+time+'] '+message+'\\n'+terminalLog.textContent;
+  terminalLogCount++;
+  if(terminalLogCount>45)terminalLog.textContent=terminalLog.textContent.split('\\n').slice(0,46).join('\\n');
+ }
+ function setTerminalStatus(message,state=''){
+  if(terminalStatus){terminalStatus.textContent=message;terminalStatus.className=state}
+ }
+ function terminalUrl(c){return (c.secure?'wss://':'ws://')+c.host+':'+c.port+(c.path.startsWith('/')?c.path:'/'+c.path)}
+ function disconnectTerminal(manual=false){
+  if(terminalPending)finishTerminalPending(false,'Соединение с терминалом отключено');
+  if(terminalClient){const old=terminalClient;terminalClient=null;try{old.end(true)}catch(e){}}
+  terminalConnectPromise=null;
+  setTerminalStatus('Не подключено');
+  if(manual)logTerminal('Подключение остановлено вручную');
+ }
+ function connectTerminal(){
+  const c=readTerminalConfig();
+  if(!c.host||!c.requestTopic||!c.statusTopic)return Promise.reject(new Error('Заполните хост и оба топика'));
+  if(!window.mqtt?.connect)return Promise.reject(new Error('MQTT.js не загружена'));
+  if(terminalClient?.connected)return Promise.resolve(true);
+  if(terminalConnectPromise)return terminalConnectPromise;
+  disconnectTerminal(false);
+  const url=terminalUrl(c);
+  setTerminalStatus('Подключение…');
+  logTerminal('Подключение к '+url);
+  terminalConnectPromise=new Promise((resolve,reject)=>{
+   let settled=false;
+   const fail=err=>{if(settled)return;settled=true;terminalConnectPromise=null;setTerminalStatus('Ошибка подключения','error');reject(err)};
+   try{
+    terminalClient=window.mqtt.connect(url,{
+     clientId:'simulab_terminal_'+Math.random().toString(16).slice(2,12),
+     clean:true,connectTimeout:100000,reconnectPeriod:3000,
+     username:c.user||undefined,password:c.pass||undefined,protocolVersion:4
+    });
+    const current=terminalClient;
+    current.on('connect',()=>{
+     current.subscribe(c.statusTopic,{qos:1},err=>{
+      if(err){logTerminal('Ошибка подписки: '+err.message);fail(err);return}
+      settled=true;terminalConnectPromise=null;
+      setTerminalStatus('Терминал подключён','connected');
+      logTerminal('Подписка на ответы: '+c.statusTopic);
+      resolve(true);
+     });
+    });
+    current.on('message',(topic,payload)=>handleTerminalMessage(topic,payload));
+    current.on('reconnect',()=>setTerminalStatus('Переподключение…'));
+    current.on('error',err=>{logTerminal('MQTT ERROR: '+(err.message||err));if(!settled)fail(err);else setTerminalStatus('Ошибка MQTT','error')});
+    current.on('close',()=>{if(terminalClient===current)setTerminalStatus('Соединение закрыто','error')});
+   }catch(err){fail(err)}
+  });
+  return terminalConnectPromise;
+ }
+ function finishTerminalPending(success,reason){
+  if(!terminalPending)return;
+  const pending=terminalPending;terminalPending=null;
+  clearTimeout(pending.timer);
+  if(success){
+   logTerminal('Платёж подтверждён терминалом · '+pending.requestId);
+   setTerminalStatus('Оплата подтверждена','connected');
+   closeModal();
+   completeSale('card',0,pending.amount);
+  }else{
+   logTerminal('Платёж не завершён: '+reason);
+   modalAction('ОПЛАТА НЕ ЗАВЕРШЕНА','<div class="notice bad">'+esc(reason)+'</div>',[
+    {label:'Закрыть',run:()=>{closeModal();cancelPayment()}}
+   ]);
+  }
+ }
+ function handleTerminalMessage(topic,payload){
+  const raw=payload.toString();
+  let data;
+  try{data=JSON.parse(raw)}catch(e){logTerminal('Получен не-JSON ответ: '+raw);return}
+  logTerminal('Ответ '+topic+': '+JSON.stringify(data));
+  if(!terminalPending){logTerminal('Ответ проигнорирован: сейчас нет ожидающего платежа');return}
+  const id=String(data.requestId??data.request_id??data.paymentId??'');
+  if(!id||id!==terminalPending.requestId){logTerminal('Ответ проигнорирован: requestId не совпадает');return}
+  const state=String(data.status??data.result??'').trim().toLowerCase();
+  if(['done','paid','success','approved','completed'].includes(state)){
+   finishTerminalPending(true,'');
+  }else if(['declined','failed','error','cancelled','canceled','rejected'].includes(state)){
+   finishTerminalPending(false,'Терминал отклонил оплату: '+state);
+  }else{
+   logTerminal('Неизвестный статус терминала: '+(state||'не указан'));
+  }
+ }
+ function beginTerminalPayment(){
+  const amount=Number(cartTotals().total)||0;
+  if(!amount){toast('Сумма оплаты равна нулю');return}
+  if(!terminalClient?.connected){
+   modalAction('ТЕРМИНАЛ НЕ ПОДКЛЮЧЁН','<div class="notice">Сначала подключите MQTT-терминал в разделе «Подключение к QTT / MQTT».</div>',[
+    {label:'Отмена',run:cancelPayment},
+    {label:'Подключить терминал',className:'primary',run:()=>connectTerminal().then(()=>beginTerminalPayment()).catch(e=>{logTerminal(e.message);toast('Не удалось подключить терминал: '+e.message)})}
+   ]);
+   return;
+  }
+  if(terminalPending){toast('Уже ожидается ответ по другой оплате');return}
+  const requestId=(window.crypto?.randomUUID?crypto.randomUUID():'simulab-'+Date.now()+'-'+Math.random().toString(16).slice(2,10));
+  const c=readTerminalConfig();
+  const request={
+   type:'payment_request',
+   requestId,
+   amount:Number(amount.toFixed(2)),
+   currency:'RUB',
+   receiptNo:lastCompletedReceipt?.no||null,
+   register:String(db.settings.register||'1'),
+   createdAt:new Date().toISOString()
+  };
+  terminalPending={requestId,amount,timer:setTimeout(()=>finishTerminalPending(false,'Истекло ожидание ответа от терминала (100 секунд)'),100000)};
+  paymentMode='card';
+  publishCustomerState({stage:'payment',method:'card',total:amount,received:0,change:0,qr:false});
+  modalAction('ОЖИДАНИЕ ОПЛАТЫ НА ТЕРМИНАЛЕ',
+   '<div class="notice"><b>К оплате: '+money(amount)+'</b><p>Запрос отправлен на терминал. Приложите карту к терминалу и дождитесь результата.</p><p class="muted">ID операции: '+esc(requestId)+'</p></div>',
+   [{label:'Отменить оплату',className:'danger',run:()=>{if(terminalPending){const cancel={type:'payment_cancel',requestId,createdAt:new Date().toISOString()};try{terminalClient.publish(c.requestTopic,JSON.stringify(cancel),{qos:1,retain:false})}catch(e){}finishTerminalPending(false,'Оплата отменена кассиром')}cancelPayment()}}]
+  );
+  terminalClient.publish(c.requestTopic,JSON.stringify(request),{qos:1,retain:false},err=>{
+   if(err&&terminalPending?.requestId===requestId)finishTerminalPending(false,'Ошибка отправки запроса: '+err.message);
+   else if(!err)logTerminal('Запрос отправлен: '+c.requestTopic+' · '+JSON.stringify(request));
+  });
+ }
+ const originalContinuePayment=window.continuePayment;
+ window.continuePayment=function(){
+  if(pendingPay==='card'){beginTerminalPayment();return}
+  return originalContinuePayment();
+ };
+ const originalCancelPayment=window.cancelPayment;
+ window.cancelPayment=function(){
+  if(terminalPending)finishTerminalPending(false,'Оплата отменена кассиром');
+  return originalCancelPayment();
+ };
+ $('sberConnectBtn')?.addEventListener('click',()=>connectTerminal().catch(e=>{logTerminal('Ошибка: '+e.message);setTerminalStatus('Ошибка подключения','error')}));
+ $('sberDisconnectBtn')?.addEventListener('click',()=>disconnectTerminal(true));
+ $('sberClearLogBtn')?.addEventListener('click',()=>{if(terminalLog)terminalLog.textContent='';terminalLogCount=0});
+ // Persist only non-secret connection settings.
  ['sberWsHost','sberWsPort','sberWsPath','sberPayTopic','sberDoneTopic','sberSecure'].forEach(id=>{
-  let el=$(id),key='simulab_'+id;if(!el)return;let saved=localStorage.getItem(key);if(saved!==null){if(el.type==='checkbox')el.checked=saved==='1';else el.value=saved}
+  const el=$(id),key='simulab_'+id;if(!el)return;
+  const saved=localStorage.getItem(key);
+  if(saved!==null){if(el.type==='checkbox')el.checked=saved==='1';else el.value=saved}
   el.addEventListener('change',()=>localStorage.setItem(key,el.type==='checkbox'?(el.checked?'1':'0'):el.value));
  });
- window.addEventListener('pagehide',stopSber);
+ window.addEventListener('pagehide',()=>disconnectTerminal(false));window.addEventListener('pagehide',stopSber);
 })();
 
 </script></body></html>
