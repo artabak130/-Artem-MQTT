@@ -1265,7 +1265,7 @@ initializeKassa().then(()=>{startDeliveryTicker();initializeCustomerDisplay()});
   $('buyerTotalValue').textContent=moneyBuyer(total)+' к оплате';
   $('buyerPayButton').disabled=!(Array.isArray(cart)&&cart.length&&total>0);
   const empty=$('cart')?.querySelector('.empty');
-  if(empty){empty.textContent='Похоже здесь ничего нет';}
+  if(empty&&empty.textContent!=='Похоже здесь ничего нет'){empty.textContent='Похоже здесь ничего нет';}
  }
  function payScreen(html){$('buyerPayContent').innerHTML=html;$('buyerPayScreen').classList.add('open')}
  function hidePay(){ $('buyerPayScreen').classList.remove('open') }
