@@ -226,6 +226,28 @@ h1,h2,h3,p,label,small,b,strong,span,td,th{word-break:normal;overflow-wrap:anywh
  .buyer-tip-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
+
+/* Automatic device layouts */
+body.device-desktop .wrap{max-width:1800px}
+body.device-desktop .pos{grid-template-columns:minmax(0,1.35fr) minmax(360px,.88fr)}
+body.device-desktop .products{max-height:68vh}
+body.device-mobile .wrap{padding:10px}
+body.device-mobile header{align-items:flex-start;flex-direction:column;position:static}
+body.device-mobile .topinfo{width:100%;gap:6px}
+body.device-mobile .pos{grid-template-columns:minmax(0,1fr);gap:10px}
+body.device-mobile .products{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none;overflow:visible}
+body.device-mobile .product{min-width:0;min-height:94px;padding:10px}
+body.device-mobile .cartlist{max-height:32vh}
+body.device-mobile .tabs{position:sticky;top:0;overflow-x:auto;flex-wrap:nowrap}
+body.device-mobile .tabs button{flex:0 0 auto}
+body.device-mobile .tablewrap{max-width:100%;overflow-x:auto}
+body.device-mobile .sber-grid{grid-template-columns:minmax(0,1fr)}
+body.device-mobile .paygrid{grid-template-columns:minmax(0,1fr)}
+body.device-mobile .modalback{padding:8px}
+body.device-mobile .modal{max-height:94dvh;padding:16px}
+@media(min-width:761px){
+ body.device-mobile .pos{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 <style id="simulab-refresh-2026">
 :root{--surface-soft:#f7f9fc}
@@ -296,7 +318,23 @@ html,body{max-width:100%;overflow-x:hidden}
 .paygrid button{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 @media(max-width:760px){.paygrid{grid-template-columns:1fr}.products{grid-template-columns:repeat(2,minmax(0,1fr))}.product{padding:10px;min-height:0}.product-visual{height:88px}.product b{font-size:13px}.wrap{padding:10px}.panel{padding:12px}}
 @media(max-width:380px){.products{grid-template-columns:minmax(0,1fr)}.buyer-keyboard{gap:4px}.buyer-keyboard button{min-width:0;padding:5px 2px}}
-</style><script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head><body>
+</style><script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script id="simulab-device-autodetect">
+(function(){
+ function detectDevice(){
+  const ua=navigator.userAgent||'';
+  const mobileUA=/Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua);
+  const mobileHint=!!(navigator.userAgentData&&navigator.userAgentData.mobile);
+  const mobile=mobileHint||mobileUA;
+  document.body.classList.toggle('device-mobile',mobile);
+  document.body.classList.toggle('device-desktop',!mobile);
+  document.documentElement.dataset.device=mobile?'mobile':'desktop';
+ }
+ detectDevice();
+ window.addEventListener('resize',detectDevice,{passive:true});
+ window.addEventListener('orientationchange',detectDevice,{passive:true});
+})();
+</script>
+</head><body>
 <header><h1>SIMULAB Кассовая система 3.2</h1><div class="topinfo"><span>Смена: <b id="topShift">—</b></span><span>Статус: <b id="topStatus">Закрыта</b></span><span>Кассир: <b id="topCashier">Не задан</b></span><span>Касса: <b id="topRegister">1</b></span><button class="btn dark" onclick="toggleFull()">⛶ Полный экран</button><button class="btn dark" id="uiThemeBtn" type="button" title="Сменить тему">◐ Тема</button><button class="btn dark" id="uiCompactBtn" type="button" title="Компактный режим">▤ Вид</button><button class="btn dark" id="uiCommandBtn" type="button" title="Быстрые действия · Ctrl+K">⌘ Действия</button></div>
 <button class="btn" id="buyerModeToggle" type="button" onclick="toggleBuyerMode()">Режим покупателя</button>
 <button class="btn" id="buyerExit" type="button" onclick="toggleBuyerMode(false)">Выйти из режима</button>
