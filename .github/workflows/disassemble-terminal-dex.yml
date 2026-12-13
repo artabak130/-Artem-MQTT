@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/disassemble-terminal-dex.yml"
+      - "apk-analysis/classes4.dex"
+      - "originals/classes4.dex"
   workflow_dispatch:
 
 permissions:
@@ -42,6 +44,8 @@ jobs:
           </project>
           POM
           mvn -B -f /tmp/pom.xml dependency:copy-dependencies -DoutputDirectory=/tmp/dex-tools
+          test "$(wc -c < apk-analysis/classes4.dex)" -gt 100000
+          test "$(head -c 4 apk-analysis/classes4.dex)" = "$(printf "dex\\n")"
           java -cp "/tmp/dex-tools/*" org.jf.baksmali.Main disassemble apk-analysis/classes4.dex -o smali-classes4
           test -f smali-classes4/com/example/MainActivity.smali
           echo "MainActivity smali found"
