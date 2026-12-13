@@ -325,11 +325,14 @@ html,body{max-width:100%;overflow-x:hidden}
   const mobileUA=/Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua);
   const mobileHint=!!(navigator.userAgentData&&navigator.userAgentData.mobile);
   const mobile=mobileHint||mobileUA;
-  document.body.classList.toggle('device-mobile',mobile);
-  document.body.classList.toggle('device-desktop',!mobile);
   document.documentElement.dataset.device=mobile?'mobile':'desktop';
+  if(document.body){
+   document.body.classList.toggle('device-mobile',mobile);
+   document.body.classList.toggle('device-desktop',!mobile);
+  }
  }
  detectDevice();
+ document.addEventListener('DOMContentLoaded',detectDevice,{once:true});
  window.addEventListener('resize',detectDevice,{passive:true});
  window.addEventListener('orientationchange',detectDevice,{passive:true});
 })();
