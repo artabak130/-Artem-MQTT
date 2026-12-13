@@ -1,0 +1,45 @@
+name: Disassemble terminal DEX
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/disassemble-terminal-dex.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  disassemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository with original LFS DEX files
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Disassemble classes4.dex
+        run: |
+          curl -fL --retry 4 --retry-delay 2 \
+            https://repo1.maven.org/maven2/org/smali/baksmali/2.5.2/baksmali-2.5.2.jar \
+            -o /tmp/baksmali.jar
+          java -jar /tmp/baksmali.jar disassemble apk-analysis/classes4.dex -o smali-classes4
+          test -f smali-classes4/com/example/MainActivity.smali
+          echo "MainActivity smali found"
+          du -sh smali-classes4
+
+      - name: Upload disassembled source
+        uses: actions/upload-artifact@v4
+        with:
+          name: terminal-classes4-smali
+          path: smali-classes4/
+          if-no-files-found: error
+          retention-days: 7
