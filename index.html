@@ -94,8 +94,6 @@
     const host = $('host').value.trim();
     const port = $('port').value.trim();
     const path = $('path').value.trim() || '/mqtt';
-    const username = $('username').value.trim();
-    const password = $('password').value;
     if (!host || !port) { log('ERROR', 'Заполни адрес и порт.'); return; }
     if (client) { client.end(true); client = null; }
     const url = 'wss://' + host + ':' + port + path;
