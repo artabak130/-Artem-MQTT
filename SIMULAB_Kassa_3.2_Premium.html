@@ -635,8 +635,8 @@ function printCurrent(){let content=$('printReceipt')?.innerHTML;if(!content)ret
   if(method==='cash'){hidePay();startPayment('cash');return}
   payScreen('<span class="buyer-wait-icon">◷</span><h2>Соединяемся с терминалом</h2><p>Пожалуйста, подождите…</p>');
   try{
-   if(typeof connectTerminal!=='function')throw new Error('Модуль подключения к терминалу недоступен');
-   await connectTerminal();
+   if(typeof window.connectBuyerTerminal!=='function')throw new Error('Модуль подключения к терминалу недоступен');
+   await window.connectBuyerTerminal();
    hidePay();
    startPayment('card');
   }catch(e){payScreen('<h2>Не удалось подключиться</h2><p>'+String(e.message||e)+'</p><button class="buyer-pay-cancel" id="buyerRetry">Повторить</button><button class="buyer-pay-cancel" id="buyerPayBack">Назад</button>');$('buyerRetry').onclick=()=>chooseMethod('card');$('buyerPayBack').onclick=showMethods}
@@ -647,12 +647,13 @@ function printCurrent(){let content=$('printReceipt')?.innerHTML;if(!content)ret
   t.innerHTML='<div class="buyer-thanks-inner"><div class="buyer-thanks-title">Спасибо за покупку!<br>Ждём вас ещё!</div><div class="buyer-tip-title">Чаевые сотрудникам</div><div class="buyer-tip-grid">'+[10,50,100,500,1000].map(n=>'<button type="button" data-tip="'+n+'">'+n+' ₽</button>').join('')+'</div><button class="buyer-thanks-done" id="buyerThanksDone">Завершить</button></div>';
   t.classList.add('open');
   t.querySelectorAll('[data-tip]').forEach(b=>b.onclick=()=>sendTip(Number(b.dataset.tip),b));
-  $('buyerThanksDone').onclick=()=>{t.classList.remove('open');if(typeof closeComplete==='function')closeComplete();};
+  $('buyerThanksDone').onclick=()=>{t.classList.remove('open');if(typeof closeComplete==='function'){enterGate=0;gateCount=0;closeComplete();}};
  };
  async function sendTip(amount,button){
   if(!window.beginBuyerTip){button.textContent='Оплата чаевых недоступна';return}
   button.disabled=true;button.textContent='Подключение…';
-  try{await window.beginBuyerTip(amount)}catch(e){button.disabled=false;button.textContent=amount+' ₽';alert('Не удалось начать оплату чаевых: '+(e.message||e))}
+  $('buyerThanks').classList.remove('open');payScreen('<span class="buyer-wait-icon">◷</span><h2>Соединяемся с терминалом</h2><p>Пожалуйста, подождите…</p>');
+  try{await window.beginBuyerTip(amount)}catch(e){button.disabled=false;button.textContent=amount+' ₽';hidePay();window.showBuyerThanks();alert('Не удалось начать оплату чаевых: '+(e.message||e))}
  }
  const oldRender=window.renderCart;
  if(typeof oldRender==='function')window.renderCart=function(){oldRender();updateBuyer()};
@@ -1245,6 +1246,7 @@ initializeKassa().then(()=>{startDeliveryTicker();initializeCustomerDisplay()});
   });
  }
  window.beginTerminalPayment=beginTerminalPayment;
+ window.connectBuyerTerminal=connectTerminal;
  window.beginBuyerTip=async function(amount){if(!Number.isFinite(amount)||amount<=0)throw new Error('Некорректная сумма чаевых');if(!terminalClient?.connected)await connectTerminal();if(terminalPending)throw new Error('Уже выполняется другая операция');window.simulabTipAmount=amount;beginTerminalPayment();};
  const originalContinuePayment=window.continuePayment;
  window.continuePayment=function(){
