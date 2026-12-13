@@ -1,0 +1,134 @@
+name: APK JADX analysis
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apk-analysis/**"
+      - ".github/workflows/apk-jadx-analysis.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  decompile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository and LFS objects
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Download JADX
+        run: |
+          curl -fL --retry 5 --retry-delay 3 \
+            https://github.com/skylot/jadx/releases/download/v1.5.3/jadx-1.5.3.zip \
+            -o /tmp/jadx.zip
+          mkdir -p /tmp/jadx
+          unzip -q /tmp/jadx.zip -d /tmp/jadx
+          chmod +x /tmp/jadx/bin/jadx
+
+      - name: Decompile all DEX files
+        run: |
+          mkdir -p analysis-output
+          /tmp/jadx/bin/jadx --show-bad-code --no-res \
+            -d analysis-output/decompiled apk-analysis/classes*.dex \
+            2>&1 | tee analysis-output/jadx.log
+
+      - name: Build focused analysis report
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("analysis-output/decompiled")
+          report = []
+          report.append("# APK static analysis")
+          report.append("")
+          report.append("Generated from all DEX files with JADX. Static analysis only; no payment was initiated.")
+          report.append("")
+          patterns = {
+              "MQTT / brokers / topics": r"(?i)mqtt|broker|\.publish\(|\.subscribe\(|topic|paho|emqx",
+              "HTTP / WebSocket / network": r"(?i)https?://|wss?://|okhttp|retrofit|websocket|ktor|grpc",
+              "Payment / acquiring": r"(?i)payment|acquir|эквайр|плат[её]ж|оплат|transaction|terminal|pos",
+              "Bank app / intents": r"(?i)com\\.sber|sberbank|bank_app|intent\\(|startActivity|packageManager",
+              "QR / NFC / card": r"(?i)qr.?code|nfc|contactless|cardnumber|pan|emv|sbp|сбп",
+              "Crypto / certificates": r"(?i)certificatepin|certificate_pinner|trustmanager|keystore|tls|ssl",
+          }
+          files = list(root.rglob("*.java")) if root.exists() else []
+          report.append(f"## Decompiled source inventory")
+          report.append(f"- Java files: {len(files)}")
+          report.append("")
+          for title, pattern in patterns.items():
+              rx = re.compile(pattern)
+              hits = []
+              for path in files:
+                  try:
+                      lines = path.read_text(errors="ignore").splitlines()
+                  except Exception:
+                      continue
+                  for n, line in enumerate(lines, 1):
+                      if rx.search(line):
+                          hits.append((str(path.relative_to(root)), n, line.strip()[:400]))
+                          if len(hits) >= 250:
+                              break
+                  if len(hits) >= 250:
+                      break
+              report.append(f"## {title}")
+              report.append(f"Matches (capped at 250): {len(hits)}")
+              for path, n, line in hits:
+                  report.append(f"- `{path}:{n}`")
+                  report.append(f"  `{line}`")
+              report.append("")
+          # Extract endpoint-like strings from decompiled sources.
+          urls = set()
+          for path in files:
+              try:
+                  text = path.read_text(errors="ignore")
+              except Exception:
+                  continue
+              urls.update(re.findall(r"https?://[^\\s\"'<>]+|wss?://[^\\s\"'<>]+", text))
+          report.append("## Unique URL literals")
+          for url in sorted(urls)[:300]:
+              report.append(f"- `{url[:300]}`")
+          Path("analysis-output/ANALYSIS.md").write_text("\\n".join(report) + "\\n")
+          PY
+
+      - name: Commit focused report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p analysis
+          cp analysis-output/ANALYSIS.md analysis/APK-ANALYSIS.md
+          if [ -f analysis-output/jadx.log ]; then
+            tail -n 120 analysis-output/jadx.log > analysis/JADX-LOG.txt
+          fi
+          git add analysis/
+          if ! git diff --cached --quiet; then
+            git commit -m "Add automated APK static analysis report"
+            git push
+          fi
+
+      - name: Upload full decompiled source
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-jadx-decompiled-source
+          path: analysis-output/decompiled/
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 7
+
+      - name: Upload analysis report and log
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-jadx-analysis-report
+          path: analysis-output/
+          if-no-files-found: error
+          retention-days: 7
