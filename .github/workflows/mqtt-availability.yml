@@ -1,0 +1,59 @@
+name: MQTT broker availability
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+
+jobs:
+  check-broker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install MQTT client
+        run: npm install --no-save --no-package-lock mqtt
+
+      - name: Check MQTT over secure WebSocket
+        run: |
+          node <<'NODE'
+          const mqtt = require('mqtt');
+
+          const url = 'wss://broker.emqx.io:8084/mqtt';
+          console.log('Проверяем:', url);
+
+          const client = mqtt.connect(url, {
+            connectTimeout: 10000,
+            reconnectPeriod: 0,
+            clean: true,
+            clientId: 'github-actions-check-' + Date.now()
+          });
+
+          const timeout = setTimeout(() => {
+            console.error('TIMEOUT: брокер не ответил за 15 секунд');
+            client.end(true);
+            process.exit(1);
+          }, 15000);
+
+          client.once('connect', (packet) => {
+            clearTimeout(timeout);
+            console.log('SUCCESS: MQTT-подключение установлено');
+            console.log('CONNACK:', JSON.stringify(packet));
+            client.end(true, {}, () => process.exit(0));
+          });
+
+          client.once('error', (err) => {
+            clearTimeout(timeout);
+            console.error('ERROR:', err.code || err.name, err.message);
+            client.end(true);
+            process.exit(1);
+          });
+
+          client.once('close', () => {
+            console.log('WebSocket/MQTT соединение закрыто');
+          });
+          NODE
