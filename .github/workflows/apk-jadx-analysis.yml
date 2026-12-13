@@ -49,23 +49,22 @@ jobs:
           from pathlib import Path
           import re
           root = Path("analysis-output/decompiled")
-          report = []
-          report.append("# APK static analysis")
-          report.append("")
-          report.append("Generated from all DEX files with JADX. Static analysis only; no payment was initiated.")
-          report.append("")
+          report = [
+              "# APK static analysis",
+              "",
+              "Generated from all DEX files with JADX. Static analysis only; no payment was initiated.",
+              ""
+          ]
           patterns = {
               "MQTT / brokers / topics": r"(?i)mqtt|broker|\.publish\(|\.subscribe\(|topic|paho|emqx",
               "HTTP / WebSocket / network": r"(?i)https?://|wss?://|okhttp|retrofit|websocket|ktor|grpc",
               "Payment / acquiring": r"(?i)payment|acquir|эквайр|плат[её]ж|оплат|transaction|terminal|pos",
-              "Bank app / intents": r"(?i)com\\.sber|sberbank|bank_app|intent\\(|startActivity|packageManager",
+              "Bank app / intents": r"(?i)com\.sber|sberbank|bank_app|intent|startActivity|packageManager",
               "QR / NFC / card": r"(?i)qr.?code|nfc|contactless|cardnumber|pan|emv|sbp|сбп",
               "Crypto / certificates": r"(?i)certificatepin|certificate_pinner|trustmanager|keystore|tls|ssl",
           }
           files = list(root.rglob("*.java")) if root.exists() else []
-          report.append(f"## Decompiled source inventory")
-          report.append(f"- Java files: {len(files)}")
-          report.append("")
+          report.extend(["## Decompiled source inventory", f"- Java files: {len(files)}", ""])
           for title, pattern in patterns.items():
               rx = re.compile(pattern)
               hits = []
@@ -84,21 +83,20 @@ jobs:
               report.append(f"## {title}")
               report.append(f"Matches (capped at 250): {len(hits)}")
               for path, n, line in hits:
-                  report.append(f"- `{path}:{n}`")
-                  report.append(f"  `{line}`")
+                  report.append(f"- {path}:{n}")
+                  report.append(f"  {line}")
               report.append("")
-          # Extract endpoint-like strings from decompiled sources.
           urls = set()
           for path in files:
               try:
-                  text = path.read_text(errors="ignore")
+                  source = path.read_text(errors="ignore")
               except Exception:
                   continue
-              urls.update(re.findall(r"https?://[^\\s\"'<>]+|wss?://[^\\s\"'<>]+", text))
+              urls.update(re.findall(r"https?://\S+|wss?://\S+", source))
           report.append("## Unique URL literals")
           for url in sorted(urls)[:300]:
-              report.append(f"- `{url[:300]}`")
-          Path("analysis-output/ANALYSIS.md").write_text("\\n".join(report) + "\\n")
+              report.append(f"- {url[:300]}")
+          Path("analysis-output/ANALYSIS.md").write_text("\n".join(report) + "\n")
           PY
 
       - name: Commit focused report
