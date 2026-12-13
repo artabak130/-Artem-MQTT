@@ -949,7 +949,7 @@ initializeKassa().then(()=>{startDeliveryTicker();initializeCustomerDisplay()});
    requestId,
    amount:Number(amount.toFixed(2)),
    currency:'RUB',
-   receiptNo:lastCompletedReceipt?.no||null,
+   receiptNo:receiptSeq+1,
    register:String(db.settings.register||'1'),
    createdAt:new Date().toISOString()
   };
@@ -985,7 +985,7 @@ initializeKassa().then(()=>{startDeliveryTicker();initializeCustomerDisplay()});
   if(saved!==null){if(el.type==='checkbox')el.checked=saved==='1';else el.value=saved}
   el.addEventListener('change',()=>localStorage.setItem(key,el.type==='checkbox'?(el.checked?'1':'0'):el.value));
  });
- window.addEventListener('pagehide',()=>disconnectTerminal(false));window.addEventListener('pagehide',stopSber);
+ window.addEventListener('pagehide',()=>disconnectTerminal(false));
 })();
 
 </script></body></html>
