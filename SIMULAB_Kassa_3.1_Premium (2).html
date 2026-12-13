@@ -203,6 +203,21 @@ body.ui-compact th,body.ui-compact td{padding:7px}
 @keyframes buyerRise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 @media(max-width:760px){.wrap{padding:12px}.section{padding:0 0 20px}.products{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.product{min-height:174px}.product-visual{height:78px}.paygrid{grid-template-columns:1fr}.buyer-mode #pos>.pos{grid-template-columns:1fr}.buyer-mode #pos .products{max-height:42vh}.buyer-mode #pos .cartlist{max-height:22vh}#buyerSearchResults{grid-template-columns:1fr}.buyer-keyboard{grid-template-columns:repeat(5,minmax(0,1fr))}.buyer-keyboard button{min-height:39px}}
 @media(prefers-reduced-motion:reduce){#buyerSearchLayer,.buyer-search-box{animation:none}}
+
+/* Responsive overflow repair: allow grid/flex children to shrink and text to wrap. */
+html,body{max-width:100%;overflow-x:hidden}
+.wrap,.section,.panel,.pos,.products,.product,.cartitem,.cartitem>*,.tools,.toolbar,.row,.stat,.hero-mini,.hero-main,.buyer-search-box,.buyer-result,.buyer-result>span{min-width:0;max-width:100%}
+.panel,.product,.stat,.hero-mini,.hero-main,.buyer-search-box,.buyer-result{overflow:hidden}
+.product,button,input,select,textarea{max-width:100%}
+.product{width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.product b,.product .muted,.product .product-brand,.product .price{max-width:100%;overflow-wrap:anywhere;word-break:normal;white-space:normal}
+.product b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;min-height:2.7em}
+.cartitem b,.cartitem span,.cartitem small,.total-line span,.panel p,.notice,.hero-sub,.topinfo span,.tabs button{min-width:0;overflow-wrap:anywhere}
+.tools input,.toolbar input,.toolbar select{flex:1 1 150px;min-width:0;width:100%}
+.paygrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.paygrid button{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+@media(max-width:760px){.paygrid{grid-template-columns:1fr}.products{grid-template-columns:repeat(2,minmax(0,1fr))}.product{padding:10px;min-height:0}.product-visual{height:88px}.product b{font-size:13px}.wrap{padding:10px}.panel{padding:12px}}
+@media(max-width:380px){.products{grid-template-columns:minmax(0,1fr)}.buyer-keyboard{gap:4px}.buyer-keyboard button{min-width:0;padding:5px 2px}}
 </style><script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head><body>
 <header><h1>SIMULAB Кассовая система 3.1</h1><div class="topinfo"><span>Смена: <b id="topShift">—</b></span><span>Статус: <b id="topStatus">Закрыта</b></span><span>Кассир: <b id="topCashier">Не задан</b></span><span>Касса: <b id="topRegister">1</b></span><button class="btn dark" onclick="toggleFull()">⛶ Полный экран</button><button class="btn dark" id="uiThemeBtn" type="button" title="Сменить тему">◐ Тема</button><button class="btn dark" id="uiCompactBtn" type="button" title="Компактный режим">▤ Вид</button><button class="btn dark" id="uiCommandBtn" type="button" title="Быстрые действия · Ctrl+K">⌘ Действия</button></div>
 <button class="btn" id="buyerModeToggle" type="button" onclick="toggleBuyerMode()">Режим покупателя</button>
@@ -503,22 +518,7 @@ function showCashInsertPrompt(){modalAction('ДЕНЕЖНЫЙ ЯЩИК ОТКР�
 function showFinalCashReceipt(){if(!lastCompletedReceipt)return;postCashStage=0;enterGate=10;gateCount=0;showComplete(lastCompletedReceipt)}
 function showComplete(r){modalAction('ПОКУПКА УСПЕШНО ЗАВЕРШЕНА!',`<div id="printReceipt"><p>Чек № <b>${r.no}</b> · ${r.date} ${r.time}</p><p>Кассир: ${esc(r.cashier)}</p><hr>${r.items.map(x=>`<div class="total-line"><span>${esc(x.name)} × ${esc(qtyLabel(x))}</span><b>${money(x.price*x.qty)}</b></div>`).join('')}<hr><div class="total-line">Скидки <b>${money(r.discount)}</b></div><div class="total-line">Списано бонусов <b>${money(r.redeemed)}</b></div><div class="total-line grand">ИТОГО <b>${money(r.total)}</b></div><p>Оплата: ${{cash:'Наличные',card:'Банковская карта',qr:'QR-код'}[r.method]}</p><p>Сдача: ${money(r.change||0)}</p><p>Начислено бонусов: ${r.earned}</p></div>`,[{label:'Не печатать чек',run:closeComplete},{label:'Печатать чек',run:printCurrent},{label:'Готово',className:'primary',run:closeComplete}])}
 function closeComplete(){closeModal();gateCount=0;renderCart();publishCustomerState(enterGate>0?{stage:'idle',qr:false}:{stage:'welcome',qr:false})}
-function printCurrent(){let content=$('printReceipt')?.innerHTML;if(!content)return;let w=window.open('','_blank','width=500,height=700');if(!w){toast('Разрешите всплывающие окна для печати');return}w.document.write('<html><head><title>Чек</title><style>body{font:14px Arial;padding:20px}.total-line{display:flex;justify-content:space-between;margin:8px 0}.grand{font-size:20px;font-weight:bold}
-/* Responsive overflow repair: allow grid/flex children to shrink and text to wrap. */
-html,body{max-width:100%;overflow-x:hidden}
-.wrap,.section,.panel,.pos,.products,.product,.cartitem,.cartitem>*,.tools,.toolbar,.row,.stat,.hero-mini,.hero-main,.buyer-search-box,.buyer-result,.buyer-result>span{min-width:0;max-width:100%}
-.panel,.product,.stat,.hero-mini,.hero-main,.buyer-search-box,.buyer-result{overflow:hidden}
-.product,button,input,select,textarea{max-width:100%}
-.product{width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
-.product b,.product .muted,.product .product-brand,.product .price{max-width:100%;overflow-wrap:anywhere;word-break:normal;white-space:normal}
-.product b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;min-height:2.7em}
-.cartitem b,.cartitem span,.cartitem small,.total-line span,.panel p,.notice,.hero-sub,.topinfo span,.tabs button{min-width:0;overflow-wrap:anywhere}
-.tools input,.toolbar input,.toolbar select{flex:1 1 150px;min-width:0;width:100%}
-.paygrid{grid-template-columns:repeat(3,minmax(0,1fr))}
-.paygrid button{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
-@media(max-width:760px){.paygrid{grid-template-columns:1fr}.products{grid-template-columns:repeat(2,minmax(0,1fr))}.product{padding:10px;min-height:0}.product-visual{height:88px}.product b{font-size:13px}.wrap{padding:10px}.panel{padding:12px}}
-@media(max-width:380px){.products{grid-template-columns:minmax(0,1fr)}.buyer-keyboard{gap:4px}.buyer-keyboard button{min-width:0;padding:5px 2px}}
-</style></head><body>'+content+'</body></html>');w.document.close();w.focus();w.print()}
+function printCurrent(){let content=$('printReceipt')?.innerHTML;if(!content)return;let w=window.open('','_blank','width=500,height=700');if(!w){toast('Разрешите всплывающие окна для печати');return}w.document.write('<html><head><title>Чек</title><style>body{font:14px Arial;padding:20px}.total-line{display:flex;justify-content:space-between;margin:8px 0}.grand{font-size:20px;font-weight:bold}</style></head><body>'+content+'</body></html>');w.document.close();w.focus();w.print()}
 function couponDiscount(sub){if(!appliedCoupon)return 0;return Math.min(sub,appliedCoupon.type==='percent'?sub*appliedCoupon.value/100:appliedCoupon.value)}function openCoupon(){modal('Применить купон','<div class="field"><label>ID купона</label><input id="couponInput"></div>','<button class="btn" onclick="closeModal()">Отмена</button><button class="btn primary" onclick="applyCoupon()">Применить</button>');focusInput('couponInput');$('couponInput').onkeydown=e=>{if(e.key==='Enter')applyCoupon()}}
 function applyCoupon(){let id=$('couponInput').value.trim(),c=db.coupons.find(x=>x.id===id);if(!c||!c.active||c.used||c.expires<new Date().toISOString().slice(0,10)){toast('Купон недействителен, использован или просрочен');return}appliedCoupon=c;closeModal();renderCart();toast('Купон применён')}
 function openCard(){modal('Карта лояльности','<div class="field"><label>Номер карты</label><input id="cardInput"></div>','<button class="btn" onclick="closeModal()">Отмена</button><button class="btn primary" onclick="applyCard()">Применить</button>');focusInput('cardInput');$('cardInput').onkeydown=e=>{if(e.key==='Enter')applyCard()}}
