@@ -385,8 +385,8 @@ function normalizeLoadedDB(data){
 }
 function migrateWaterCategories(data){for(const p of (data.products||[])){if(p.category==='Вода'){p.category=/минеральн|лечебно-столов|столовая/i.test(p.name||'')?'Вода минеральная':'Вода питьевая'}}return data}
 function migrateCatalogNamesAndVapes(data){
- const groups=['Энергетические напитки','Сигареты','Стики','Алкоголь'];
- for(const category of groups){const items=data.products.filter(p=>p.category===category);items.slice(0,10).forEach((p,i)=>{if(seedNames[category]?.[i])p.name=seedNames[category][i];p.age=18});}
+ const groups=['Вода питьевая','Вода минеральная','Газированные напитки','Энергетические напитки','Соки и нектары','Чай и кофе','Шоколад','Конфеты','Печенье','Снеки','Сухарики и гренки','Чипсы','Сигареты','Стики','Алкоголь','Молочная продукция','Сыры','Колбасы','Хлебобулочные изделия','Замороженные продукты','Бытовая химия','Весовые товары','Электронные сигареты','Другие товары'];
+ for(const category of groups){const items=data.products.filter(p=>p.category===category).sort((a,b)=>(Number(a.id)||0)-(Number(b.id)||0));items.slice(0,10).forEach((p,i)=>{if(['Энергетические напитки','Сигареты','Стики','Алкоголь'].includes(category)){if(seedNames[category]?.[i])p.name=seedNames[category][i];p.age=18}else if(Number(p.id)>0&&Number(p.id)<=240&&productBrand(p)==='Без бренда'&&seedNames[category]?.[i]){p.name=seedNames[category][i]}});}
  let nextId=Math.max(0,...data.products.map(p=>Number(p.id)||0))+1;
  let nextBarcode=Math.max(2000000000000,...data.products.map(p=>Number(p.barcode)||0))+1;
  const vapeItems=data.products.filter(p=>p.category==='Электронные сигареты');
@@ -395,6 +395,8 @@ function migrateCatalogNamesAndVapes(data){
  return data;
 }
 migrateWaterCategories(db);
+migrateCatalogNamesAndVapes(db);
+try{localStorage.setItem('kassa20',JSON.stringify(db))}catch(e){}
 function writeIndexedDB(snapshot){
  saveQueue=saveQueue.then(()=>openKassaDB()).then(d=>new Promise((resolve,reject)=>{
   const tx=d.transaction('state','readwrite');tx.objectStore('state').put(snapshot,'main');
