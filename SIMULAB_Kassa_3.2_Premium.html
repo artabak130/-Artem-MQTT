@@ -662,7 +662,7 @@ function printCurrent(){let content=$('printReceipt')?.innerHTML;if(!content)ret
  const oldCash=window.showCashDrawerPrompt;
  if(typeof oldCash==='function')window.showCashDrawerPrompt=function(){if(document.body.classList.contains('buyer-mode')){window.showBuyerThanks();return}return oldCash()};
  const oldToggle=window.toggleBuyerMode;
- window.toggleBuyerMode=function(force){if(oldToggle)oldToggle(force);if(document.body.classList.contains('buyer-mode')){buildBuyer();updateBuyer();}else{$('buyerThanks')?.classList.remove('open');hidePay()}};
+ window.toggleBuyerMode=function(force){if(oldToggle)oldToggle(force);if(document.body.classList.contains('buyer-mode')){buildBuyer();updateBuyer();}else{$('buyerThanks')?.classList.remove('open');hidePay();const search=$('productSearch'),tools=document.querySelector('#pos .tools');if(search&&tools&&search.parentNode!==tools)tools.insertBefore(search,tools.firstChild)}};
  document.addEventListener('DOMContentLoaded',()=>{if(document.body.classList.contains('buyer-mode')){buildBuyer();updateBuyer()}});
  const observer=new MutationObserver(updateBuyer);if($('cart'))observer.observe($('cart'),{childList:true,subtree:true});
  buildBuyer();updateBuyer();
