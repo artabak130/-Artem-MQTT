@@ -25,6 +25,19 @@ jobs:
           npm init -y
           npm install --no-save playwright
           npx playwright install --with-deps chromium
+      - name: Diagnose inline JavaScript syntax
+        run: |
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm');
+          const html=fs.readFileSync('SIMULAB_Kassa_3.2_Premium.html','utf8');
+          const tags=[...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          for(let i=0;i<tags.length;i++){
+            const attrs=tags[i][1],code=tags[i][2];
+            if(/\\bsrc=/.test(attrs)||!code.trim())continue;
+            try{new vm.Script(code,{filename:'inline-'+(i+1)+'.js'});console.log('INLINE '+(i+1)+' OK '+attrs)}
+            catch(e){console.log('INLINE '+(i+1)+' ERROR '+e.stack);const line=Number(e.lineNumber)||0;const rows=code.split('\\n');if(line)console.log(rows.slice(Math.max(0,line-3),line+2).join('\\n'))}
+          }
+          JS
       - name: Run real browser smoke tests
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/kassa-http.log 2>&1 &
