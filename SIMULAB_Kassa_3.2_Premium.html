@@ -614,10 +614,15 @@ function printCurrent(){let content=$('printReceipt')?.innerHTML;if(!content)ret
   updateBuyer();
  }
  function moveBuyerSearch(){
-  const search=$('productSearch'),wrap=$('buyerTopBar')?.querySelector('.buyer-search-wrap'),tools=document.querySelector('#pos .tools');
-  if(!search||!wrap||!tools)return;
-  if(document.body.classList.contains('buyer-mode')){if(search.parentNode!==wrap)wrap.appendChild(search)}
-  else if(search.parentNode!==tools)tools.insertBefore(search,tools.firstChild);
+  const pos=$('pos'),top=$('buyerTopBar'),checkout=$('buyerCheckout'),search=$('productSearch'),wrap=top?.querySelector('.buyer-search-wrap'),tools=document.querySelector('#pos .tools'),on=document.body.classList.contains('buyer-mode');
+  if(!top||!pos||!wrap||!search||!tools)return;
+  if(on){
+   pos.classList.add('active');pos.style.display='block';top.style.display='flex';if(checkout)checkout.style.display='block';
+   if(search.parentNode!==wrap)wrap.appendChild(search);
+  }else{
+   top.style.display='none';if(checkout)checkout.style.display='none';pos.style.removeProperty('display');
+   if(search.parentNode!==tools)tools.insertBefore(search,tools.firstChild);
+  }
  }
  function updateBuyer(){
   if(!$('buyerTotalValue'))return;
