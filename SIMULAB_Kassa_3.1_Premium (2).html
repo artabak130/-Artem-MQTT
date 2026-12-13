@@ -986,6 +986,7 @@ initializeKassa().then(()=>{startDeliveryTicker();initializeCustomerDisplay()});
   // Discovery: terminal presence is retained on a unique topic per device.
   if(topic.startsWith('optimarket/presence/')){
    const terminalId=String(data.terminalId||topic.split('/').pop());
+   window.simulabTerminalId=terminalId;
    if(!/^[A-Za-z0-9_-]{1,80}$/.test(terminalId)){logTerminal('Отклонён некорректный terminalId');return}
    const type=String(data.type||'');
    if(type==='terminal_online'){
@@ -1002,8 +1003,10 @@ initializeKassa().then(()=>{startDeliveryTicker();initializeCustomerDisplay()});
    return;
   }
   if(topic==='optimarket/handshake_ack'){
+   if(String(data.type||'')==='terminal_pong'){window.simulabTerminalLastSeen=Date.now();setTerminalStatus('Терминал отвечает · '+(window.simulabTerminalId||''),'connected');return;}
    if(String(data.type||'')==='pair_ack'){
     const terminalId=String(data.terminalId||'неизвестен');
+    window.simulabTerminalId=terminalId;window.simulabTerminalLastSeen=Date.now();
     logTerminal('Рукопожатие подтверждено терминалом: '+terminalId);
     setTerminalStatus('Терминал найден · '+terminalId,'connected');
     miniToast('Терминал обнаружен и ответил: '+terminalId);
@@ -1103,7 +1106,7 @@ initializeKassa().then(()=>{startDeliveryTicker();initializeCustomerDisplay()});
  function brandFor(name){let n=String(name||'');let brands=['Coca-Cola','Pepsi','Fanta','Sprite','Добрый','Rich','Adrenaline Rush','Red Bull','Monster','Milka','Alpen Gold','Snickers','Mars','Twix','Oreo','Lay’s','Pringles','Danone','Actimel','Простоквашино','Домик в деревне','Бондюэль','Barilla','Heinz'];return brands.find(b=>n.toLowerCase().includes(b.toLowerCase()))||'SIMULAB MARKET'}
  const oldRender=window.renderProducts;
  if(typeof oldRender==='function'){
-  window.renderProducts=function(){oldRender();document.querySelectorAll('#products .product').forEach((el,i)=>{if(el.querySelector('.product-visual'))return;let p=(window.db&&db.products||[]).find(x=>String(x.id)===String(el.getAttribute('onclick')||'').match(/addProduct\('([^']+)'\)/)?.[1]);if(!p)return;let visual=document.createElement('span');visual.className='product-visual';let img=document.createElement('img');img.loading='lazy';img.alt='';img.src=iconUrl(p);visual.appendChild(img);el.insertBefore(visual,el.firstChild);let brand=document.createElement('span');brand.className='product-brand';brand.textContent=brandFor(p.name);let muted=el.querySelector('.muted');if(muted)muted.insertAdjacentElement('afterend',brand);});
+  window.renderProducts=function(){oldRender();document.querySelectorAll('#products .product').forEach((el,i)=>{if(el.querySelector('.product-visual'))return;let p=(typeof db!=='undefined'?db.products:[]).find(x=>String(x.id)===String(el.getAttribute('onclick')||'').match(/addProduct\('([^']+)'\)/)?.[1]);if(!p)return;let visual=document.createElement('span');visual.className='product-visual';let img=document.createElement('img');img.loading='lazy';img.alt='';img.src=iconUrl(p);visual.appendChild(img);el.insertBefore(visual,el.firstChild);let brand=document.createElement('span');brand.className='product-brand';brand.textContent=brandFor(p.name);let muted=el.querySelector('.muted');if(muted)muted.insertAdjacentElement('afterend',brand);});
   };
  }
  window.toggleBuyerMode=function(force){let on=typeof force==='boolean'?force:!document.body.classList.contains('buyer-mode');document.body.classList.toggle('buyer-mode',on);let b=document.getElementById('buyerModeToggle');if(b)b.textContent=on?'Режим покупателя включён':'Режим покупателя';if(on){if(typeof switchTab==='function')switchTab('pos');let p=document.getElementById('productSearch');if(p)p.placeholder='Найдите товар по названию или бренду';}else closeBuyerSearch();};
@@ -1117,6 +1120,15 @@ initializeKassa().then(()=>{startDeliveryTicker();initializeCustomerDisplay()});
  document.getElementById('buyerSearchLayer')?.addEventListener('click',e=>{if(e.target.id==='buyerSearchLayer')closeBuyerSearch()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBuyerSearch();if(document.body.classList.contains('buyer-mode')&&e.key==='/'&&!e.ctrlKey){e.preventDefault();openBuyerSearch()}});
  const tools=document.querySelector('#pos .tools');if(tools&&!document.getElementById('buyerSearchOpen')){let b=document.createElement('button');b.id='buyerSearchOpen';b.className='btn dark';b.type='button';b.textContent='Поиск товара';b.onclick=openBuyerSearch;tools.appendChild(b)}
+ // SVG category artwork and buyer mode enhancements.
+ const terminalHealthTimer=setInterval(()=>{
+  try{
+   if(typeof terminalClient==='undefined'||!terminalClient?.connected||!window.simulabTerminalId)return;
+   const id=window.simulabTerminalId;
+   terminalClient.publish('optimarket/handshake/'+id,JSON.stringify({type:'terminal_ping',terminalId:id,sentAt:new Date().toISOString()}),{qos:0,retain:false},err=>{if(err&&typeof logTerminal==='function')logTerminal('Проверка терминала: '+err.message)});
+   if(window.simulabTerminalLastSeen&&Date.now()-window.simulabTerminalLastSeen>9000&&typeof setTerminalStatus==='function')setTerminalStatus('Нет ответа терминала на ping','error');
+  }catch(e){}
+ },3000);
  // Visual category art is SVG, not text glyphs; payment buttons use matching external SVG artwork in CSS.
 })();
 </script></body></html>
