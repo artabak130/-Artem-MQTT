@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090d12">
-  <title>Artem MQTT</title>
+  <title>SIMULAB MQTT Bridge</title>
   <style>
     :root{color-scheme:dark;--bg:#090d12;--panel:#111923;--panel2:#0d141d;--line:#243243;--text:#edf4fb;--muted:#91a2b5;--green:#32d583;--red:#ff667a;--blue:#6aa9ff}
     *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#19304a 0,transparent 55%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
@@ -16,39 +16,39 @@
 <body>
 <main>
   <header class="top">
-    <div><div class="brand">Artem MQTT</div><div class="sub">EMQX Cloud · WebSocket Secure</div></div>
+    <div><div class="brand">SIMULAB MQTT</div><div class="sub">HTML-панель связи с кассой</div></div>
     <div id="status" class="status">Не подключён</div>
   </header>
   <div class="grid">
     <section class="card wide">
       <h2>Подключение к брокеру</h2>
       <label for="host">Адрес брокера</label>
-      <input id="host" value="tf04f816.aka.eu-central-1.emqxsl.com" autocomplete="url">
+      <input id="host" value="broker.emqx.io" autocomplete="url">
       <div class="row">
         <div><label for="port">WSS порт</label><input id="port" value="8084" inputmode="numeric"></div>
         <div><label for="path">Путь</label><input id="path" value="/mqtt"></div>
       </div>
       <div class="row">
-        <div><label for="username">Username</label><input id="username" value="artem_html" autocomplete="username"></div>
-        <div><label for="password">Password</label><input id="password" type="password" placeholder="Введи пароль EMQX" autocomplete="current-password"></div>
+        <div><label for="username">Username</label><input id="username" value="" placeholder="Не требуется" autocomplete="off"></div>
+        <div><label for="password">Password</label><input id="password" type="password" placeholder="Не требуется" autocomplete="off"></div>
       </div>
       <div class="row mobile-stack" style="margin-top:15px">
         <button id="connect" class="primary">Подключиться</button>
         <button id="disconnect" class="danger" disabled>Отключиться</button>
       </div>
-      <div class="hint">Пароль вводится в браузере и не сохраняется в этом файле. Не вставляй его в GitHub.</div>
+      <div class="hint">Для тестового публичного брокера логин и пароль не нужны. Не используй его для настоящих платежей.</div>
     </section>
     <section class="card">
       <h2>Подписка на тему</h2>
       <label for="subTopic">Topic</label>
-      <input id="subTopic" value="artem/test">
+      <input id="subTopic" value="artem_mqtt_7f29a/payment/status">
       <button id="subscribe" style="width:100%;margin-top:12px" disabled>Подписаться</button>
       <div class="hint">Подписка показывает сообщения, которые приходят в выбранную тему.</div>
     </section>
     <section class="card">
       <h2>Отправка сообщения</h2>
       <label for="pubTopic">Topic</label>
-      <input id="pubTopic" value="artem/test">
+      <input id="pubTopic" value="artem_mqtt_7f29a/payment/request">
       <label for="message">Сообщение</label>
       <textarea id="message" rows="3" placeholder="Текст сообщения"></textarea>
       <button id="publish" class="primary" style="width:100%;margin-top:12px" disabled>Отправить</button>
@@ -61,7 +61,7 @@
       <div id="log" class="log" style="margin-top:13px"><div class="empty">Здесь появятся события подключения и MQTT-сообщения.</div></div>
     </section>
   </div>
-  <div class="footer">Artem MQTT · Credentials are entered locally in your browser</div>
+  <div class="footer">SIMULAB MQTT · тестовое подключение через публичный брокер</div>
 </main>
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <script>
@@ -92,7 +92,7 @@
     const path = $('path').value.trim() || '/mqtt';
     const username = $('username').value.trim();
     const password = $('password').value;
-    if (!host || !port || !username || !password) { log('ERROR', 'Заполни адрес, порт, Username и Password.'); return; }
+    if (!host || !port) { log('ERROR', 'Заполни адрес и порт.'); return; }
     if (client) { client.end(true); client = null; }
     const url = 'wss://' + host + ':' + port + path;
     status('Подключение…');
@@ -121,6 +121,11 @@
     if (!topic || !client) return;
     client.publish(topic, message, {qos: 0, retain: false}, err => err ? log('ERROR', err.message) : log('PUBLISH', topic + ' ← ' + message));
   });
+  document.querySelectorAll('.copy').forEach(button => button.addEventListener('click', async () => {
+    const value = $(button.dataset.copy).value;
+    try { await navigator.clipboard.writeText(value); log('COPY', 'Скопировано: ' + value); }
+    catch { $(button.dataset.copy).select(); log('INFO', 'Выделил значение. Скопируй его вручную.'); }
+  }));
   $('clear').addEventListener('click', () => $('log').innerHTML = '<div class="empty">Журнал очищен.</div>');
   controls(false);
 })();
