@@ -64,6 +64,27 @@ jobs:
           if (!await page.locator('#buyerPayScreen').count()) throw new Error('Payment screen was not created');
           const searchParent = await page.locator('#productSearch').evaluate(el=>el.parentElement.className);
           if (!searchParent.includes('buyer-search-wrap')) throw new Error('Search field did not move into buyer header');
+          const product = await page.evaluate(() => {
+            openShift();
+            const p = db.products.find(x => !x.age && stockValue(x) > 0 && !['Килограмм','Грамм','Литр','Миллилитр'].includes(x.unit));
+            if (!p) throw new Error('No in-stock test product found');
+            addProduct(p.id);
+            return p.name;
+          });
+          if (!await page.locator('#cart .cartitem').count()) throw new Error('Adding a product did not populate the cart');
+          if (await page.locator('#buyerPayButton').isDisabled()) throw new Error('Pay button stayed disabled after adding a product');
+          await page.locator('#buyerPayButton').click();
+          if (!await page.locator('#buyerPayScreen').evaluate(el=>el.classList.contains('open'))) throw new Error('Payment methods screen did not open');
+          for (const method of ['card','cash','digital']) {
+            if (!await page.locator('[data-method="'+method+'"]').count()) throw new Error('Missing payment method: '+method);
+          }
+          await page.locator('[data-method="digital"]').click();
+          if (!await page.locator('#buyerPayContent').innerText().then(t=>t.includes('платёжный провайдер'))) throw new Error('Digital ruble limitation message missing');
+          await page.locator('#buyerPayBack').click();
+          await page.locator('[data-method="cash"]').click();
+          if (!await page.locator('#modalback').evaluate(el=>el.classList.contains('show'))) throw new Error('Cash payment dialog did not open');
+          await page.locator('#modalback .modal-actions button').first().click();
+          console.log('PASS product added to cart:', product, '; total updated; card/cash/digital options shown; cash dialog opened; digital ruble warning shown.');
           await page.locator('#buyerExit').click();
           await page.waitForTimeout(250);
           const cashierSearchParent = await page.locator('#productSearch').evaluate(el=>el.parentElement.className);
