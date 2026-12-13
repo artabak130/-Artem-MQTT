@@ -604,7 +604,7 @@ function printCurrent(){let content=$('printReceipt')?.innerHTML;if(!content)ret
  function buildBuyer(){
   const pos=$('pos');if(!pos||$('buyerTopBar'))return;
   const top=document.createElement('div');top.id='buyerTopBar';top.innerHTML='<div class="buyer-brand"><span class="buyer-brand-mark">5</span><span>Пятёрочка</span></div><div class="buyer-search-wrap"></div>';
-  const search=$('productSearch');if(search)top.querySelector('.buyer-search-wrap').appendChild(search);
+  const search=$('productSearch');
   pos.insertBefore(top,pos.firstChild);
   const checkout=document.createElement('div');checkout.id='buyerCheckout';checkout.innerHTML='<div class="buyer-total-caption">Сумма к оплате</div><div class="buyer-total-value" id="buyerTotalValue">0 ₽</div><button id="buyerPayButton" type="button" disabled>Оплатить</button>';
   pos.appendChild(checkout);
@@ -612,6 +612,12 @@ function printCurrent(){let content=$('printReceipt')?.innerHTML;if(!content)ret
   const thanks=document.createElement('div');thanks.id='buyerThanks';document.body.appendChild(thanks);
   $('buyerPayButton').addEventListener('click',showMethods);
   updateBuyer();
+ }
+ function moveBuyerSearch(){
+  const search=$('productSearch'),wrap=$('buyerTopBar')?.querySelector('.buyer-search-wrap'),tools=document.querySelector('#pos .tools');
+  if(!search||!wrap||!tools)return;
+  if(document.body.classList.contains('buyer-mode')){if(search.parentNode!==wrap)wrap.appendChild(search)}
+  else if(search.parentNode!==tools)tools.insertBefore(search,tools.firstChild);
  }
  function updateBuyer(){
   if(!$('buyerTotalValue'))return;
@@ -662,9 +668,10 @@ function printCurrent(){let content=$('printReceipt')?.innerHTML;if(!content)ret
  const oldCash=window.showCashDrawerPrompt;
  if(typeof oldCash==='function')window.showCashDrawerPrompt=function(){if(document.body.classList.contains('buyer-mode')){window.showBuyerThanks();return}return oldCash()};
  const oldToggle=window.toggleBuyerMode;
- window.toggleBuyerMode=function(force){if(oldToggle)oldToggle(force);if(document.body.classList.contains('buyer-mode')){buildBuyer();updateBuyer();}else{$('buyerThanks')?.classList.remove('open');hidePay();const search=$('productSearch'),tools=document.querySelector('#pos .tools');if(search&&tools&&search.parentNode!==tools)tools.insertBefore(search,tools.firstChild)}};
+ window.toggleBuyerMode=function(force){if(oldToggle)oldToggle(force);if(document.body.classList.contains('buyer-mode')){buildBuyer();moveBuyerSearch();updateBuyer();}else{$('buyerThanks')?.classList.remove('open');hidePay();moveBuyerSearch()}};
  document.addEventListener('DOMContentLoaded',()=>{if(document.body.classList.contains('buyer-mode')){buildBuyer();updateBuyer()}});
  const observer=new MutationObserver(updateBuyer);if($('cart'))observer.observe($('cart'),{childList:true,subtree:true});
+ const modeObserver=new MutationObserver(()=>{moveBuyerSearch();updateBuyer()});modeObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
  buildBuyer();updateBuyer();
 })();
 </script>
