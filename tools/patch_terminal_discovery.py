@@ -7,6 +7,11 @@ callback_path = root / "com/example/MainActivity$connectMqttService$1.smali"
 main = main_path.read_text(encoding="utf-8")
 callback = callback_path.read_text(encoding="utf-8")
 
+# Publish a retained offline state before an intentional client disconnect.
+needle = "    invoke-virtual {v0}, Lorg/eclipse/paho/client/mqttv3/MqttClient;->disconnect()V\n"
+assert main.count(needle) == 1, "MQTT disconnect point not found"
+main = main.replace(needle, "    invoke-virtual {p0}, Lcom/example/MainActivity;->publishTerminalOffline()V\n" + needle, 1)
+
 # Retained Last Will on a unique presence topic.
 needle = "    invoke-virtual {v3, v7}, Lorg/eclipse/paho/client/mqttv3/MqttConnectOptions;->setAutomaticReconnect(Z)V\n"
 assert main.count(needle) == 1, "MQTT reconnect configuration not found"
@@ -50,6 +55,47 @@ handshake = r'''
 main = main.replace(needle, needle + handshake, 1)
 
 methods = r'''
+.method public final publishTerminalOffline()V
+    .registers 7
+    :try_start_0
+    iget-object v0, p0, Lcom/example/MainActivity;->mqttClient:Lorg/eclipse/paho/client/mqttv3/MqttClient;
+    if-eqz v0, :cond_done
+    invoke-virtual {v0}, Lorg/eclipse/paho/client/mqttv3/MqttClient;->getClientId()Ljava/lang/String;
+    move-result-object v1
+    const-string v2, "optimarket/presence/"
+    invoke-virtual {v2, v1}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v2
+    new-instance v3, Ljava/lang/StringBuilder;
+    invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
+    const-string v4, "{\"type\":\"terminal_offline\",\"terminalId\":\""
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v3
+    invoke-virtual {v3, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v3
+    const-string v4, "\"}"
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v3
+    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object v3
+    new-instance v4, Lorg/eclipse/paho/client/mqttv3/MqttMessage;
+    sget-object v5, Lkotlin/text/Charsets;->UTF_8:Ljava/nio/charset/Charset;
+    invoke-virtual {v3, v5}, Ljava/lang/String;->getBytes(Ljava/nio/charset/Charset;)[B
+    move-result-object v5
+    invoke-direct {v4, v5}, Lorg/eclipse/paho/client/mqttv3/MqttMessage;-><init>([B)V
+    const/4 v5, 0x1
+    invoke-virtual {v4, v5}, Lorg/eclipse/paho/client/mqttv3/MqttMessage;->setQos(I)V
+    invoke-virtual {v4, v5}, Lorg/eclipse/paho/client/mqttv3/MqttMessage;->setRetained(Z)V
+    invoke-virtual {v0, v2, v4}, Lorg/eclipse/paho/client/mqttv3/MqttClient;->publish(Ljava/lang/String;Lorg/eclipse/paho/client/mqttv3/MqttMessage;)V
+    :try_end_0
+    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
+    goto :cond_done
+    :catch_0
+    move-exception v0
+    invoke-virtual {v0}, Ljava/lang/Exception;->printStackTrace()V
+    :cond_done
+    return-void
+.end method
+
 .method public final publishTerminalPresence()V
     .registers 7
     :try_start_0
