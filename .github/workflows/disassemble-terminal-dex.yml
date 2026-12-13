@@ -29,10 +29,20 @@ jobs:
 
       - name: Disassemble classes4.dex
         run: |
-          curl -fL --retry 4 --retry-delay 2 \
-            https://repo1.maven.org/maven2/org/smali/baksmali/2.5.2/baksmali-2.5.2.jar \
-            -o /tmp/baksmali.jar
-          java -jar /tmp/baksmali.jar disassemble apk-analysis/classes4.dex -o smali-classes4
+          cat > /tmp/pom.xml <<'POM'
+          <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+            <modelVersion>4.0.0</modelVersion>
+            <groupId>local.inspect</groupId>
+            <artifactId>dex-tools</artifactId>
+            <version>1.0</version>
+            <dependencies>
+              <dependency><groupId>org.smali</groupId><artifactId>baksmali</artifactId><version>2.5.2</version></dependency>
+              <dependency><groupId>org.smali</groupId><artifactId>smali</artifactId><version>2.5.2</version></dependency>
+            </dependencies>
+          </project>
+          POM
+          mvn -B -f /tmp/pom.xml dependency:copy-dependencies -DoutputDirectory=/tmp/dex-tools
+          java -cp "/tmp/dex-tools/*" org.jf.baksmali.Main disassemble apk-analysis/classes4.dex -o smali-classes4
           test -f smali-classes4/com/example/MainActivity.smali
           echo "MainActivity smali found"
           du -sh smali-classes4
