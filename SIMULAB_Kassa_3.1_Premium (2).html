@@ -228,12 +228,12 @@ body.ui-compact th,body.ui-compact td{padding:7px}
   </div>
   <div class="notice" style="margin:13px 0"><b>Как работает:</b> касса публикует запрос на оплату, терминал слушает этот топик и возвращает ответ в топик статуса. Для HTML на GitHub Pages используется WSS. Формат ответа: <code>{"requestId":"ID_запроса","status":"Done"}</code>.</div>
   <div class="sber-grid">
-    <label class="sber-field">Адрес брокера в приложении (TCP)<input id="sberTcpUrl" value="tcp://broker.emqx.io:1883" readonly></label>
+    <label class="sber-field">В терминале · Broker Server URL<input id="sberTcpUrl" value="tcp://broker.emqx.io:1883" readonly></label>
     <label class="sber-field">WebSocket-хост<input id="sberWsHost" value="broker.emqx.io" autocomplete="off"></label>
     <label class="sber-field">WebSocket-порт<input id="sberWsPort" type="number" min="1" max="65535" value="8084"></label>
     <label class="sber-field">Путь WebSocket<input id="sberWsPath" value="/mqtt"></label>
-    <label class="sber-field">Топик · запрос оплаты (Publish)<input id="sberPayTopic" value="artem_mqtt_7f29a/payment/request" spellcheck="false"></label>
-    <label class="sber-field">Топик · ответ терминала (Subscribe)<input id="sberDoneTopic" value="artem_mqtt_7f29a/payment/status" spellcheck="false"></label>
+    <label class="sber-field">В терминале · Subscribe to Payments<input id="sberPayTopic" value="artem_mqtt_7f29a/payment/request" spellcheck="false"></label>
+    <label class="sber-field">В терминале · Publish Done status<input id="sberDoneTopic" value="artem_mqtt_7f29a/payment/status" spellcheck="false"></label>
     <label class="sber-field">Логин брокера (если нужен)<input id="sberUsername" autocomplete="off"></label>
     <label class="sber-field">Пароль брокера (если нужен)<input id="sberPassword" type="password" autocomplete="new-password"></label>
   </div>
