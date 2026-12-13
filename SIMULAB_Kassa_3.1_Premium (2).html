@@ -398,10 +398,9 @@ function continuePayment(){
   ]);
   let inp=$('cashReceived');inp.addEventListener('input',()=>{let got=Number(inp.value)||0,change=Math.max(0,got-total);$('cashChange').textContent=money(change);publishCustomerState({stage:'payment',method:'cash',total,received:got,change,qr:false})});inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();confirmCash()}});focusInput('cashReceived');
  }else if(mode==='card'){
-  speakPos('К оплате '+money(total)+'. Приложите банковскую карту к терминалу.');
-  modalAction('ОПЛАТА БАНКОВСКОЙ КАРТОЙ',`<div class="notice">Сумма к оплате: <b>${money(total)}</b><p>Демонстрационная симуляция, без подключения к банковскому терминалу.</p></div>`,[
-   {label:'Отмена',run:cancelPayment},{label:'Симуляция отказа',className:'danger',run:()=>paymentFail('card')},{label:'Симуляция успешной оплаты',className:'green',run:()=>paymentSuccess('card')}
-  ]);
+  if(typeof window.beginTerminalPayment==='function'){window.beginTerminalPayment();return}
+  toast('Модуль MQTT-терминала не загружен. Обновите страницу.');
+  return;
  }else{
   speakPos('Выбрана оплата по QR-коду. Отсканируйте QR-код на экране покупателя для оплаты способом СБП.');
   modalAction('ОПЛАТА ПО QR-КОДУ',`<div style="text-align:center"><p>Сумма: <b>${money(total)}</b></p><p><b>Выбрана оплата по QR-коду</b></p><p>Отсканируйте QR-код на экране покупателя для оплаты способом СБП.</p><div id="fakeQR" style="margin:10px auto;width:180px;min-height:180px;background:white;border:10px solid white;outline:1px solid #aaa"></div><p class="muted">Демонстрационный QR-код. Для реального приёма платежей СБП требуется подключение банка или платёжного провайдера.</p></div>`,[
@@ -965,6 +964,7 @@ initializeKassa().then(()=>{startDeliveryTicker();initializeCustomerDisplay()});
    else if(!err)logTerminal('Запрос отправлен: '+c.requestTopic+' · '+JSON.stringify(request));
   });
  }
+ window.beginTerminalPayment=beginTerminalPayment;
  const originalContinuePayment=window.continuePayment;
  window.continuePayment=function(){
   if(pendingPay==='card'){beginTerminalPayment();return}
