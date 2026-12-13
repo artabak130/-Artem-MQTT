@@ -83,6 +83,37 @@
     const body = document.createElement('span'); body.className = 'payload'; body.textContent = text;
     line.append(time, tag, body); box.appendChild(line); box.scrollTop = box.scrollHeight;
   };
+  const formatError = err => {
+    if (!err) return 'Неизвестная ошибка (объект ошибки пуст).';
+    const details = [];
+    const add = (name, value) => {
+      if (value !== undefined && value !== null && value !== '') {
+        details.push(name + ': ' + (typeof value === 'string' ? value : JSON.stringify(value)));
+      }
+    };
+    add('Сообщение', err.message || String(err));
+    add('Код', err.code);
+    add('Имя', err.name);
+    add('Причина', err.reason);
+    add('Тип', err.type);
+    add('Системный вызов', err.syscall);
+    add('Адрес', err.address);
+    add('Порт', err.port);
+    add('Номер ошибки', err.errno);
+    if (err.cause) add('Причина (cause)', err.cause.message || err.cause);
+    if (err.stack) add('Стек', err.stack);
+    try {
+      const extra = {};
+      Object.keys(err).forEach(key => {
+        if (!(key in {message:1,code:1,name:1,reason:1,type:1,syscall:1,address:1,port:1,errno:1,cause:1,stack:1})) {
+          const value = err[key];
+          if (typeof value !== 'function') extra[key] = value;
+        }
+      });
+      if (Object.keys(extra).length) add('Дополнительные данные', extra);
+    } catch (_) {}
+    return details.join('\\n') || String(err);
+  };
   const controls = connected => {
     $('connect').disabled = connected;
     $('disconnect').disabled = !connected;
@@ -107,9 +138,30 @@
     client = mqtt.connect(url, mqttOptions);
     client.on('connect', connack => { status('Подключён', 'on'); controls(true); log('CONNECTED', 'Соединение установлено.'); });
     client.on('reconnect', () => { status('Переподключение…'); log('INFO', 'Повторная попытка подключения.'); });
-    client.on('close', () => { status('Отключён'); controls(false); log('CLOSE', 'Соединение закрыто.'); });
+    client.on('close', () => {
+      status('Отключён'); controls(false);
+      const ws = client && client.stream && (client.stream._ws || client.stream);
+      let info = 'Соединение закрыто.';
+      if (ws && typeof ws.readyState === 'number') info += '\\nWebSocket readyState: ' + ws.readyState;
+      if (ws && ws.closeCode !== undefined) info += '\\nWebSocket closeCode: ' + ws.closeCode;
+      if (ws && ws.closeReason) info += '\\nWebSocket closeReason: ' + ws.closeReason;
+      log('CLOSE', info);
+    });
     client.on('offline', () => { status('Нет связи', 'bad'); log('OFFLINE', 'Клиент не в сети.'); });
-    client.on('error', err => { status('Ошибка', 'bad'); log('ERROR', err.message || String(err)); });
+    client.on('error', err => { status('Ошибка', 'bad'); log('MQTT ERROR', formatError(err)); });
+    client.on('end', () => log('END', 'MQTT-клиент завершил работу.'));
+    client.on('disconnect', packet => {
+      const reason = packet && packet.reasonCode !== undefined ? packet.reasonCode : 'не указан';
+      log('BROKER DISCONNECT', 'Код причины MQTT: ' + reason + (packet && packet.properties ? '\\nСвойства: ' + JSON.stringify(packet.properties) : ''));
+    });
+    client.on('packetreceive', packet => {
+      if (packet && packet.cmd === 'connack') {
+        log('CONNACK', 'Ответ брокера: код ' + packet.returnCode + (packet.reasonCode !== undefined ? ', причина ' + packet.reasonCode : ''));
+      }
+    });
+    client.on('packetsend', packet => {
+      if (packet && packet.cmd === 'connect') log('MQTT', 'CONNECT-пакет отправлен брокеру.');
+    });
     client.on('message', (topic, payload) => log('MESSAGE ' + topic, payload.toString()));
   });
   $('disconnect').addEventListener('click', () => { if (client) { client.end(true); client = null; } controls(false); status('Отключён'); });
@@ -123,11 +175,6 @@
     if (!topic || !client) return;
     client.publish(topic, message, {qos: 0, retain: false}, err => err ? log('ERROR', err.message) : log('PUBLISH', topic + ' ← ' + message));
   });
-  document.querySelectorAll('.copy').forEach(button => button.addEventListener('click', async () => {
-    const value = $(button.dataset.copy).value;
-    try { await navigator.clipboard.writeText(value); log('COPY', 'Скопировано: ' + value); }
-    catch { $(button.dataset.copy).select(); log('INFO', 'Выделил значение. Скопируй его вручную.'); }
-  }));
   document.querySelectorAll('.copy').forEach(button => button.addEventListener('click', async () => {
     const value = $(button.dataset.copy).value;
     try { await navigator.clipboard.writeText(value); log('COPY', 'Скопировано: ' + value); }
