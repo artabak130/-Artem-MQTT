@@ -28,15 +28,19 @@
         <div><label for="port">WSS порт</label><input id="port" value="8084" inputmode="numeric"></div>
         <div><label for="path">Путь</label><input id="path" value="/mqtt"></div>
       </div>
-      <div class="row">
-        <div><label for="username">Username</label><input id="username" value="" placeholder="Не требуется" autocomplete="off"></div>
-        <div><label for="password">Password</label><input id="password" type="password" placeholder="Не требуется" autocomplete="off"></div>
-      </div>
+      <div class="hint">Username и Password не требуются для тестового публичного брокера.</div>
       <div class="row mobile-stack" style="margin-top:15px">
         <button id="connect" class="primary">Подключиться</button>
         <button id="disconnect" class="danger" disabled>Отключиться</button>
       </div>
       <div class="hint">Для тестового публичного брокера логин и пароль не нужны. Не используй его для настоящих платежей.</div>
+    </section>
+    <section class="card wide">
+      <h2>Настройки для SIMULAB Kassa</h2>
+      <label>Broker Server URL</label><div class="row"><input id="simBroker" readonly value="tcp://broker.emqx.io:1883"><button class="copy" data-copy="simBroker" style="flex:0 0 auto">Копировать</button></div>
+      <label>Subscribe to Payments</label><div class="row"><input id="simPay" readonly value="artem_mqtt_7f29a/payment/request"><button class="copy" data-copy="simPay" style="flex:0 0 auto">Копировать</button></div>
+      <label>Publish Done status</label><div class="row"><input id="simDone" readonly value="artem_mqtt_7f29a/payment/status"><button class="copy" data-copy="simDone" style="flex:0 0 auto">Копировать</button></div>
+      <div class="hint">Введи эти значения в одноимённые поля MQTT в SIMULAB. Логин и пароль оставь пустыми, если приложение позволяет.</div>
     </section>
     <section class="card">
       <h2>Подписка на тему</h2>
@@ -97,12 +101,12 @@
     const url = 'wss://' + host + ':' + port + path;
     status('Подключение…');
     log('CONNECT', 'Подключаемся к ' + url);
-    client = mqtt.connect(url, {
-      username, password,
+    const mqttOptions = {
       clientId: 'artem_web_' + Math.random().toString(16).slice(2, 10),
       clean: true, connectTimeout: 10000, reconnectPeriod: 3000,
       protocolVersion: 4
-    });
+    };
+    client = mqtt.connect(url, mqttOptions);
     client.on('connect', connack => { status('Подключён', 'on'); controls(true); log('CONNECTED', 'Соединение установлено.'); });
     client.on('reconnect', () => { status('Переподключение…'); log('INFO', 'Повторная попытка подключения.'); });
     client.on('close', () => { status('Отключён'); controls(false); log('CLOSE', 'Соединение закрыто.'); });
@@ -121,6 +125,11 @@
     if (!topic || !client) return;
     client.publish(topic, message, {qos: 0, retain: false}, err => err ? log('ERROR', err.message) : log('PUBLISH', topic + ' ← ' + message));
   });
+  document.querySelectorAll('.copy').forEach(button => button.addEventListener('click', async () => {
+    const value = $(button.dataset.copy).value;
+    try { await navigator.clipboard.writeText(value); log('COPY', 'Скопировано: ' + value); }
+    catch { $(button.dataset.copy).select(); log('INFO', 'Выделил значение. Скопируй его вручную.'); }
+  }));
   document.querySelectorAll('.copy').forEach(button => button.addEventListener('click', async () => {
     const value = $(button.dataset.copy).value;
     try { await navigator.clipboard.writeText(value); log('COPY', 'Скопировано: ' + value); }
